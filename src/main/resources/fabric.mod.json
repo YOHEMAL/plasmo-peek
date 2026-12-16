@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "plasmo_popper",
+  "version": "${version}",
+  "name": "Plasmo Popper",
+  "description": "Shows active Plasmo Voice speakers and optional nearby players with heads, names, or both.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.yohemal.plasmopopper.bootstrap.PlasmoPopperClient"],
+    "modmenu": ["dev.yohemal.plasmopopper.bootstrap.ModMenuIntegration"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "fabric-api": ">=${fabric}",
+    "plasmovoice": ">=2.1.17 <2.3.0"
+  }
+}

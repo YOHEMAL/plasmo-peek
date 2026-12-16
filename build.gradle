@@ -1,0 +1,77 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.18.2'
+}
+
+group = 'dev.yohemal.plasmopopper'
+version = modVersion
+base.archivesName = "plasmo-popper-fabric-${minecraftVersion}"
+
+def targets = [
+    '26.2': [fabric: '0.161.0', modmenu: '20.0.3'],
+    '26.3': [fabric: '0.161.0', modmenu: '21.0.0']
+]
+def target = targets[minecraftVersion]
+if (!target) {
+    throw new GradleException("Unsupported minecraftVersion: $minecraftVersion. Choose from ${targets.keySet()}")
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://api.modrinth.com/maven' }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        plasmo_popper {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'plasmo_popper_gametest'
+        enableGameTests = false
+        enableClientGameTests = true
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric}+${minecraftVersion}"
+    implementation("maven.modrinth:plasmo-voice:fabric-${minecraftVersion}-${voiceVersion}") {
+        transitive = false
+    }
+    def modMenu = "maven.modrinth:modmenu:${target.modmenu}"
+    clientCompileOnly(modMenu) { transitive = false }
+    if (!project.hasProperty('withoutModMenu')) {
+        clientRuntimeOnly(modMenu) { transitive = false }
+    }
+
+    testImplementation sourceSets.client.output
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
+}
+
+processResources {
+    def props = [version: version, minecraft: minecraftVersion, loader: loaderVersion, fabric: target.fabric]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+test { useJUnitPlatform() }
+check { dependsOn gametestClasses }

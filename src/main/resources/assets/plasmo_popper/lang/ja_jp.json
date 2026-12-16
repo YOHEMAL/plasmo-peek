@@ -1,0 +1,18 @@
+{
+  "key.plasmo_popper.settings": "Plasmo Popper の設定を開く",
+  "plasmo_popper.settings.title": "Plasmo Popper",
+  "plasmo_popper.settings.always": "話者を常に表示",
+  "plasmo_popper.settings.always_hint": "近距離チャットの範囲内で、Plasmo Voice に接続中のミュートされていない相手を表示します。発話中は先頭に移動し、不透明度100%で表示します。",
+  "plasmo_popper.settings.opacity": "話していない人の不透明度  %s",
+  "plasmo_popper.settings.content": "表示内容",
+  "plasmo_popper.settings.both": "アイコン＋ID",
+  "plasmo_popper.settings.icon_only": "アイコンのみ",
+  "plasmo_popper.settings.id_only": "IDのみ",
+  "plasmo_popper.settings.position": "表示位置",
+  "plasmo_popper.settings.left": "左",
+  "plasmo_popper.settings.right": "右",
+  "plasmo_popper.settings.alignment": "縦位置",
+  "plasmo_popper.settings.top": "上揃え",
+  "plasmo_popper.settings.center": "中央揃え",
+  "plasmo_popper.settings.error": "設定を保存できませんでした"
+}
