@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "plasmo_popper_gametest",
+  "id": "plasmo_peek_gametest",
   "version": "1.0.0",
-  "name": "Plasmo Popper Client Tests",
+  "name": "Plasmo Peek Client Tests",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["dev.yohemal.plasmopopper.bootstrap.SpeakerHudGameTest"]
+    "fabric-client-gametest": ["dev.yohemal.plasmopeek.bootstrap.SpeakerHudGameTest"]
   },
-  "depends": { "plasmo_popper": "*" }
+  "depends": { "plasmo_peek": "*" }
 }

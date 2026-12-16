@@ -1,0 +1,123 @@
+package dev.yohemal.plasmopeek.infra.plasmo;
+
+import dev.yohemal.plasmopeek.core.speaker.Speaker;
+import dev.yohemal.plasmopeek.core.speaker.impl.SpeakerTracker;
+import org.junit.jupiter.api.Test;
+import su.plo.config.entry.BooleanConfigEntry;
+import su.plo.config.entry.DoubleConfigEntry;
+import su.plo.voice.api.client.audio.line.ClientSourceLine;
+import su.plo.voice.api.client.audio.line.ClientSourceLineManager;
+import su.plo.voice.api.client.PlasmoVoiceClient;
+import su.plo.voice.api.client.audio.capture.AudioCapture;
+import su.plo.voice.api.client.audio.capture.ClientActivation;
+import su.plo.voice.api.client.audio.capture.ClientActivationManager;
+import su.plo.voice.api.client.audio.source.ClientAudioSource;
+import su.plo.voice.api.client.config.ClientConfig;
+import su.plo.voice.api.client.connection.ServerConnection;
+import su.plo.voice.proto.data.audio.source.DirectSourceInfo;
+import su.plo.voice.proto.data.audio.source.PlayerSourceInfo;
+import su.plo.voice.proto.data.audio.source.SourceInfo;
+import su.plo.voice.proto.data.audio.source.StaticSourceInfo;
+import su.plo.voice.proto.data.player.VoicePlayerInfo;
+
+import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PlasmoSpeakersTest {
+    private final SpeakerTracker speakers = new SpeakerTracker();
+    private final BooleanConfigEntry muted = new BooleanConfigEntry(false);
+    private final DoubleConfigEntry volume = new DoubleConfigEntry(1, 0, 2);
+    private final ClientConfig.Voice.Volumes volumes = stub(ClientConfig.Voice.Volumes.class,
+            Map.of("getPlayerMute", muted, "getPlayerVolume", volume, "getMute", muted, "getVolume", volume));
+    private final UUID id = UUID.randomUUID();
+    private final PlayerSourceInfo proximity = new PlayerSourceInfo("test", UUID.randomUUID(), UUID.randomUUID(),
+            "proximity", (byte) 0, null, false, true, 0, new VoicePlayerInfo(id, "Mochi", false, false, false));
+
+    @Test
+    void proximityAndGroupFromOnePlayerProduceOneRow() {
+        var group = new DirectSourceInfo("test", UUID.randomUUID(), UUID.randomUUID(), "group", (byte) 0,
+                null, false, true, 0, proximity.getPlayerInfo().toGameProfile(), null, null, true);
+        observe(proximity, true, true, false, 1);
+        observe(group, true, true, false, 1);
+        speakers.finishTick();
+        assertEquals(List.of(new Speaker(id, "Mochi", true)), speakers.visible());
+    }
+
+    @Test
+    void nonPlayerOrInaudibleSourceDoesNotTriggerHud() {
+        observe(new StaticSourceInfo(), true, true, false, 1);
+        observe(new DirectSourceInfo(), true, true, false, 1);
+        observe(proximity, false, true, false, 1);
+        observe(proximity, true, false, false, 1);
+        observe(proximity, true, true, true, 1);
+        observe(proximity, true, true, false, 0);
+        speakers.finishTick();
+        assertTrue(speakers.visible().isEmpty());
+    }
+
+    @Test
+    void mutedPlayersDoNotReappearWhenAnAudioSourceIsStillActive() {
+        var player = proximity.getPlayerInfo();
+        player.setMuted(true);
+        observe(proximity, true, true, false, 1);
+        player.setMuted(false);
+        player.setVoiceDisabled(true);
+        observe(proximity, true, true, false, 1);
+        player.setVoiceDisabled(false);
+        player.setMicrophoneMuted(true);
+        observe(proximity, true, true, false, 1);
+        player.setMicrophoneMuted(false);
+        muted.set(true);
+        observe(proximity, true, true, false, 1);
+        muted.set(false);
+        volume.set(0.0);
+        observe(proximity, true, true, false, 1);
+        speakers.finishTick();
+        assertTrue(speakers.visible().isEmpty());
+    }
+
+    @Test
+    void localSpeechRequiresEnabledCaptureAndAnActiveChannel() {
+        assertTrue(PlasmoSpeakers.isTransmitting(voice(true, true, false, false)));
+        assertFalse(PlasmoSpeakers.isTransmitting(voice(false, true, false, false)));
+        assertFalse(PlasmoSpeakers.isTransmitting(voice(true, false, false, false)));
+        assertFalse(PlasmoSpeakers.isTransmitting(voice(true, true, true, false)));
+        assertFalse(PlasmoSpeakers.isTransmitting(voice(true, true, false, true)));
+    }
+
+    private void observe(SourceInfo info, boolean active, boolean audible, boolean closed, float volume) {
+        var source = stub(ClientAudioSource.class, Map.of("getSourceInfo", info, "isActivated", active,
+                "isClosed", closed, "canHear", audible, "getEffectiveVolume", volume));
+        var connection = stub(ServerConnection.class, Map.of("getPlayerById", Optional.of(proximity.getPlayerInfo())));
+        var line = stub(ClientSourceLine.class, Map.of("getName", "proximity"));
+        var lines = stub(ClientSourceLineManager.class, Map.of("getLineById", Optional.of(line)));
+        var config = stub(ClientConfig.Voice.class, Map.of("getVolume", new DoubleConfigEntry(volume, 0, 2),
+                "getVolumes", volumes));
+        var client = stub(PlasmoVoiceClient.class, Map.of("getSourceLineManager", lines,
+                "getConfig", stub(ClientConfig.class, Map.of("getVoice", config))));
+        PlasmoSpeakers.observeSource(client, speakers, source, connection, volumes);
+    }
+
+    private static PlasmoVoiceClient voice(boolean capturing, boolean active, boolean serverMute, boolean micMute) {
+        var capture = stub(AudioCapture.class, Map.of("isActive", capturing, "isServerMuted", serverMute));
+        var channel = stub(ClientActivation.class, Map.of("isActive", active, "isDisabled", false));
+        var manager = stub(ClientActivationManager.class, Map.of("getActivations", List.of(channel)));
+        var config = stub(ClientConfig.Voice.class, Map.of("getMicrophoneDisabled", new BooleanConfigEntry(micMute)));
+        return stub(PlasmoVoiceClient.class, Map.of("getAudioCapture", capture, "getActivationManager", manager,
+                "getConfig", stub(ClientConfig.class, Map.of("getVoice", config))));
+    }
+
+    private static <T> T stub(Class<T> type, Map<String, Object> answers) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            if (!answers.containsKey(method.getName())) {
+                throw new AssertionError(method);
+            }
+            return answers.get(method.getName());
+        }));
+    }
+}

@@ -1,4 +1,4 @@
-# Plasmo Popper
+# Plasmo Peek
 
 Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft用のクライアント専用Fabric Modです。発話中の人だけを表示するか、近くにいる相手も薄く表示するかを選べます。
 
@@ -7,19 +7,51 @@ Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft�
 ## 導入
 
 1. Minecraft Java Editionのバージョンに合うFabric Loader、Fabric API、[Plasmo Voice](https://modrinth.com/mod/plasmo-voice) を用意します。
-2. 対応するPlasmo PopperのJARを1つだけ、クライアントの `mods` フォルダーに入れます。更新時は古いバージョンのJARと入れ替えます。末尾が `-sources.jar` のファイルは開発用です。
-3. Plasmo Voiceが使えるワールドに参加します。サーバー側にPlasmo Popperを追加する必要はありません。
+2. 対応するPlasmo PeekのJARを1つだけ、クライアントの `mods` フォルダーに入れます。更新時は古いバージョンのJARと入れ替えます。末尾が `-sources.jar` のファイルは開発用です。
+3. Plasmo Voiceが使えるワールドに参加します。サーバー側にPlasmo Peekを追加する必要はありません。
 
-| Minecraft | 配布用JAR | Mod Menu（任意） |
-| --- | --- | --- |
-| 26.3 | `plasmo-popper-fabric-26.3-0.2.0.jar` | 21.0.0 |
-| 26.2 | `plasmo-popper-fabric-26.2-0.2.0.jar` | 20.0.3 |
+### Minecraftに合うファイルの選び方
 
-Java 25、Fabric Loader 0.19.5、各Minecraft版のFabric API 0.161.0を使用しています。Plasmo Voiceは2.1.17と2.2.1で動作を検証しています。
+ファイル名は `plasmo-peek-fabric-<Minecraftの版>-<Modの版>.jar` です。たとえばMinecraft 1.20.1には `plasmo-peek-fabric-1.20.1-0.3.0.jar` を使います。旧名のPlasmo Popperを使っていた場合も、古いJARを取り外してください。
+
+次の表は各JARのビルドに使う組み合わせです。Fabric Loaderは26.4で0.20.0、その他の版で0.19.5を使います。Plasmo VoiceとFabric APIには、複数のMinecraftバージョンに対応する配布ファイルがあります。Modrinthの対応バージョン欄で自分のMinecraftの版を選択してください。
+
+<details>
+<summary>対応するMinecraftと前提Modの一覧</summary>
+
+| Minecraft Java Edition | Java | Fabric API | Plasmo Voice | Mod Menu（任意） |
+| --- | --- | --- | --- | --- |
+| 26.4 | 25 | 0.169.4+26.4 | 2.2.1 | 22.0.0-rc.1 |
+| 26.3 | 25 | 0.161.0+26.3 | 2.2.1 | 21.0.0 |
+| 26.2 | 25 | 0.161.0+26.2 | 2.2.1 | 20.0.3 |
+| 26.1.2 | 25 | 0.155.5+26.1.2 | 2.2.1 | 18.0.2 |
+| 26.1.1 | 25 | 0.155.5+26.1.2 | 2.2.1 | 18.0.2 |
+| 26.1 | 25 | 0.155.5+26.1.2 | 2.2.1 | 18.0.2 |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | 2.2.1 | 17.0.1 |
+| 1.21.10 | 21 | 0.138.4+1.21.10 | 2.1.8 | 16.0.1 |
+| 1.21.9 | 21 | 0.134.1+1.21.9 | 2.1.8 | 16.0.1 |
+| 1.21.8 | 21 | 0.136.1+1.21.8 | 2.2.1 | 15.0.2 |
+| 1.21.7 | 21 | 0.129.0+1.21.7 | 2.2.1 | 15.0.2 |
+| 1.21.6 | 21 | 0.128.2+1.21.6 | 2.2.1 | 15.0.2 |
+| 1.21.5 | 21 | 0.128.2+1.21.5 | 2.1.8 | 14.0.2 |
+| 1.21.4 | 21 | 0.119.4+1.21.4 | 2.2.1 | 13.0.4 |
+| 1.21.3 | 21 | 0.114.1+1.21.3 | 2.1.8 | 12.0.1 |
+| 1.21.2 | 21 | 0.106.1+1.21.2 | 2.1.8 | 12.0.1 |
+| 1.21.1 | 21 | 0.116.19+1.21.1 | 2.2.1 | 11.0.5 |
+| 1.21 | 21 | 0.102.0+1.21 | 2.2.1 | 11.0.5 |
+| 1.20.6 | 21 | 0.100.8+1.20.6 | 2.0.10 | 10.0.0 |
+| 1.20.5 | 21 | 0.97.8+1.20.5 | 2.0.9 | 10.0.0 |
+| 1.20.4 | 17 | 0.97.3+1.20.4 | 2.1.17 | 9.2.0 |
+| 1.20.3 | 17 | 0.91.1+1.20.3 | 2.1.17 | 9.0.0 |
+| 1.20.2 | 17 | 0.91.6+1.20.2 | 2.0.10 | 8.0.1 |
+| 1.20.1 | 17 | 0.92.13+1.20.1 | 2.1.17 | 7.2.2 |
+| 1.20 | 17 | 0.83.0+1.20 | 2.1.17 | 7.0.1 |
+
+</details>
 
 ## 表示設定
 
-ゲーム中に **K** を押すか、**Mod Menu → Plasmo Popper → 設定** を開きます。キーはMinecraftのキー割り当ての「マルチプレイ」で変更できます。
+ゲーム中に **K** を押すか、**Mod Menu → Plasmo Peek → 設定** を開きます。キーはMinecraftのキー割り当ての「マルチプレイ」で変更できます。
 
 ![右上にプレビューがある設定画面](docs/images/settings.png)
 
@@ -37,14 +69,16 @@ Java 25、Fabric Loader 0.19.5、各Minecraft版のFabric API 0.161.0を使用�
 
 [1%の表示例](docs/images/opacity-1.png) ・ [30%の表示例](docs/images/left.png) ・ [65%の表示例](docs/images/opacity-65.png) ・ [99%の表示例](docs/images/opacity-99.png)
 
-設定は `config/plasmo_popper.properties` に保存されます。旧版の「上」は「左・上揃え」に引き継がれます。画面上端の横一列表示は廃止しました。
+設定は `config/plasmo_peek.properties` に保存されます。このファイルがない場合は、旧版の `config/plasmo_popper.properties` を読み込みます。「完了」で新しいファイルに保存しても、旧ファイルはそのまま残ります。キーの割り当ても引き継がれます。
+
+旧版の「上」は「左・上揃え」に引き継がれます。画面上端の横一列表示は廃止しました。
 
 ### 話者を常に表示
 
 - **オフ** では自分が送信中のときと、相手の音声が聞こえているときだけ該当する人を表示します。
 - **オン** では、自分のPlasmo Voiceで設定した近距離チャットの距離内にいる、Plasmo Voice接続中の相手も表示します。[発話していない相手](docs/images/idle.png)はスライダーで選んだ不透明度で表示されます。[発話中の人](docs/images/left.png)は不透明度100%で一覧の先頭に移り、話し終わると元の位置に戻ります。
 - 近くの一覧からは、サーバーでミュート中、マイクをミュート中、音声を無効化中、こちらで個別にミュートまたは音量をゼロにした相手を除きます。距離外へ移動したり接続を切ったりすると一覧から外れます。近距離チャンネルをミュートした場合も待機中の相手を表示しません。
-- どちらの設定でも自分は送信中だけ表示します。グループ通話などで距離外から聞こえる相手は発話中に表示します。複数の音声経路で同じ人が聞こえても1行にまとめます。Plasmo Popperはマイク音声を解析・録音しません。
+- どちらの設定でも自分は送信中だけ表示します。グループ通話などで距離外から聞こえる相手は発話中に表示します。複数の音声経路で同じ人が聞こえても1行にまとめます。Plasmo Peekはマイク音声を解析・録音しません。
 
 ### 表示の仕様
 
@@ -55,15 +89,38 @@ Java 25、Fabric Loader 0.19.5、各Minecraft版のFabric API 0.161.0を使用�
 
 ## ビルドと検証
 
-JDK 25でプロジェクトのルートから実行します。Windowsでは `./gradlew` を `gradlew.bat` に読み替えてください。
+全バージョンのソースは `main` で管理します。[対応表](gradle/targets.csv) の1行がMinecraftの1バージョンに対応します。画面描画・入力・音声APIの差分だけを [src/compat](src/compat) から生成します。生成したコードは `build/generated/sources/adapters` にあります。
+
+Gradleの起動にはJDK 25を使います。コンパイルには対象版に応じたJava 17、21、25を使い、必要なJDKをGradleのツールチェーンで解決します。Windowsでは `./gradlew` を `gradlew.bat` に読み替えてください。
+
+### 1バージョンを開発する
 
 ```sh
-./gradlew build -PminecraftVersion=26.3
-./gradlew build -PminecraftVersion=26.2
+./gradlew build -PminecraftVersion=1.20.1
+./gradlew runClient -PminecraftVersion=1.20.1
+```
+
+既定の対象は26.3です。JARは `build/libs/` に出力されます。1.20〜1.21.11ではFabric Loomの `remapJar` で配布用に変換します。`build/devlibs/` は開発用です。
+
+### 配布用JARをまとめる
+
+Python 3でプロジェクトのルートから実行します。引数を省略すると全バージョン、Minecraftの版を指定するとその版だけをビルドします。
+
+```sh
+python3 tools/distribute.py
+python3 tools/distribute.py 1.20.1
+python3 tools/distribute.py 1.21.1 1.21.11 26.4
+```
+
+単体テスト、JAR内のメタデータ、Javaバージョン、Minecraftのクラス名の変換を確認した後、配布用JARと `SHA256SUMS` を `build/distributions/` の対象別フォルダーにまとめます。アップロードやリリースの公開は行いません。
+
+同じModの版をまとめて配布する場合は、GitHub Releasesで `v0.3.0` のようなタグを使い、各JARと `SHA256SUMS` を添付します。対象を1つに絞って配布する場合は、たとえば `python3 tools/distribute.py 1.20.1` で作ったファイルを `v0.3.0-mc1.20.1` のような固有のタグに添付できます。いずれもビルドに使った `main` のコミットを指定します。
+
+### クライアントテスト
+
+```sh
 ./gradlew runClientGameTest -PminecraftVersion=26.3 -PvoiceVersion=2.2.1
 ./gradlew runClientGameTest -PminecraftVersion=26.2 -PvoiceVersion=2.1.17 -PwithoutModMenu
 ```
 
-JARの出力先は `build/libs/` です。既定の対象は26.3とPlasmo Voice 2.2.1です。テスト用のPlasmo Voiceの版を変えても配布用JARの名前は変わりません。バージョンごとの依存関係は `build.gradle` の `targets` にあります。
-
-クライアントテストでは内蔵サーバーとPlasmo Voiceを起動し、テスト用の無音フレームをローカルで送信して[近距離音声の受信中](docs/images/proximity.png)と[終了後](docs/images/proximity-ended.png)を確認します。近距離の判定、接続・切断、各種ミュート、発話による並べ替えには、テスト用のプレイヤー、接続情報、発話状態を使います。実際の複数クライアント間の通話は検証していません。画像は実行ごとに `build/run/clientGameTest/screenshots/` に出力されます。このページの画像はMinecraft 26.3とPlasmo Voice 2.2.1で撮影しました。
+自動クライアントテストの対象は26.2、26.3、26.4です。内蔵サーバーとPlasmo Voiceを起動し、テスト用の無音フレームをローカルで送信して[近距離音声の受信中](docs/images/proximity.png)と[終了後](docs/images/proximity-ended.png)を確認します。近距離の判定、接続・切断、各種ミュート、発話による並べ替えには、テスト用のプレイヤー、接続情報、発話状態を使います。実際の複数クライアント間の通話は検証していません。画像は実行ごとに `build/run/clientGameTest/screenshots/` に出力されます。このページの画像はMinecraft 26.3とPlasmo Voice 2.2.1で撮影しました。

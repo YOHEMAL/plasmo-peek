@@ -1,0 +1,367 @@
+package dev.yohemal.plasmopeek.bootstrap;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Alignment;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Content;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Side;
+import dev.yohemal.plasmopeek.core.speaker.Speaker;
+import dev.yohemal.plasmopeek.infra.config.HudSettingsStore;
+import dev.yohemal.plasmopeek.presentation.settings.HudSettingsScreen;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import su.plo.voice.api.client.PlasmoVoiceClient;
+import su.plo.voice.api.server.PlasmoVoiceServer;
+import su.plo.voice.api.server.audio.provider.ArrayAudioFrameProvider;
+import su.plo.voice.api.server.audio.source.ServerAudioSource;
+import su.plo.voice.api.server.audio.source.ServerDirectSource;
+import su.plo.voice.api.server.audio.source.ServerPlayerSource;
+import su.plo.voice.proto.data.player.VoicePlayerInfo;
+import su.plo.voice.proto.packets.tcp.clientbound.PlayerDisconnectPacket;
+import su.plo.voice.proto.packets.tcp.clientbound.PlayerInfoUpdatePacket;
+import su.plo.voice.server.ModVoiceServer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+public final class SpeakerHudGameTest implements FabricClientGameTest {
+    private static final List<String> NAMES = List.of("Haruto", "mikan_08", "BluePenguin", "Sora");
+    private static final Speaker FIRST = example(0, false);
+    private static final Speaker SECOND = example(1, false);
+    private static final Speaker THIRD = example(2, false);
+    private boolean talking;
+    private boolean overflow;
+
+    private static Speaker example(int index, boolean speaking) {
+        return new Speaker(new UUID(0, index + 1), NAMES.get(index), speaking);
+    }
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        var loader = FabricLoader.getInstance();
+        var entries = loader.getEntrypoints("client", ClientModInitializer.class);
+        var mod = entries.stream().filter(PlasmoPeekClient.class::isInstance)
+                .map(PlasmoPeekClient.class::cast).findFirst().orElseThrow();
+        var voice = entries.stream().filter(PlasmoVoiceClient.class::isInstance)
+                .map(PlasmoVoiceClient.class::cast).findFirst().orElseThrow();
+        context.runOnClient(client -> {
+            if (!voice.getAddonManager().isLoaded("pv-addon-plasmo-peek")) {
+                throw new AssertionError("Plasmo Voice did not load the addon");
+            }
+            voice.getConfig().getVoice().getDisableInputDevice().set(true);
+            voice.getConfig().getCheckForUpdates().set(false);
+            client.getLanguageManager().setSelected("ja_jp");
+            client.getLanguageManager().onResourceManagerReload(client.getResourceManager());
+            ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+                if (mc.level != null && talking) {
+                    mod.speakers.hear(THIRD.id(), THIRD.name());
+                }
+                if (mc.level != null && overflow) {
+                    for (int i = 5; i <= 25; i++) {
+                        mod.speakers.nearby(new UUID(0, i), "Guest" + i);
+                    }
+                }
+            });
+        });
+        try (var world = context.worldBuilder().create()) {
+            context.waitFor(client -> client.level != null && client.gui.screen() == null);
+            world.getConnection().waitForChunksRender();
+            context.waitFor(client -> voice.getUdpClientManager().isConnected(), 500);
+            context.takeScreenshot("silent");
+            checkVoiceStream(context, world, mod, false);
+            checkVoiceStream(context, world, mod, true);
+            if (loader.isModLoaded("modmenu")) {
+                context.setScreen(() -> new ModMenuIntegration().getModConfigScreenFactory().create(null));
+                context.waitForScreen(HudSettingsScreen.class);
+                cycle(context, Side.class);
+                context.clickScreenButton("gui.cancel");
+                context.waitFor(client -> client.gui.screen() == null);
+                assertSaved(HudSettings.DEFAULT);
+            }
+
+            setScale(context, 2);
+            var guests = addGuests(context, voice);
+            expect(context, mod);
+            open(context);
+            cycle(context, Boolean.class);
+            context.takeScreenshot("settings");
+            save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30));
+            expect(context, mod, FIRST, SECOND, THIRD);
+            context.takeScreenshot("idle");
+            checkEligibility(context, mod, voice, guests.getFirst());
+            context.runOnClient(client -> talking = true);
+            expect(context, mod, example(2, true), FIRST, SECOND);
+            context.takeScreenshot("left-center");
+            context.runOnClient(client -> talking = false);
+            expect(context, mod, FIRST, SECOND, THIRD);
+            context.runOnClient(client -> talking = true);
+            open(context);
+            cycle(context, Side.class);
+            cycle(context, Alignment.class);
+            context.takeScreenshot("settings-right");
+            save(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.BOTH, true, 30));
+            context.takeScreenshot("right-top");
+            open(context);
+            cycle(context, Content.class);
+            save(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.ICON_ONLY, true, 30));
+            context.takeScreenshot("icons");
+            open(context);
+            cycle(context, Content.class);
+            cycle(context, Alignment.class);
+            save(context, new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 30));
+            context.takeScreenshot("ids");
+            open(context);
+            cycle(context, Content.class);
+            cycle(context, Alignment.class);
+            cycle(context, Side.class);
+            save(context, new HudSettings(Side.LEFT, Alignment.TOP, Content.BOTH, true, 30));
+            context.takeScreenshot("left-top");
+
+            context.getInput().resizeWindow(640, 360);
+            setScale(context, 1);
+            context.takeScreenshot("small-window");
+            context.getInput().resizeWindow(960, 540);
+            setScale(context, 0);
+            context.takeScreenshot("auto-scale");
+            open(context);
+            cycle(context, Boolean.class);
+            cycle(context, Alignment.class);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitFor(client -> client.gui.screen() == null);
+            assertSaved(new HudSettings(Side.LEFT, Alignment.TOP, Content.BOTH, true, 30));
+            context.runOnClient(client -> {
+                overflow = true;
+                for (int line = 1; line <= 10; line++) {
+                    client.gui.hud.getChat().addClientSystemMessage(Component.literal("Chat " + line));
+                }
+            });
+            context.waitTicks(3);
+            context.takeScreenshot("overflow-chat");
+            context.getInput().pressKey(InputConstants.KEY_F1);
+            context.waitFor(client -> client.gui.hud.isHidden());
+            context.takeScreenshot("hidden");
+            context.getInput().pressKey(InputConstants.KEY_F1);
+            context.runOnClient(client -> {
+                overflow = false;
+                client.gui.hud.getChat().clearMessages(false);
+            });
+            open(context);
+            cycle(context, Boolean.class);
+            cycle(context, Alignment.class);
+            save(context, HudSettings.DEFAULT);
+            expect(context, mod, example(2, true));
+            context.takeScreenshot("speaking-only");
+            checkOpacity(context, mod);
+            context.runOnClient(client -> {
+                talking = false;
+                for (var guest : guests) {
+                    client.level.removeEntity(guest.getId(), Entity.RemovalReason.DISCARDED);
+                }
+            });
+            expect(context, mod);
+        }
+    }
+
+    // Test-only client entities and Plasmo Voice presence packets exercise the normal proximity filter.
+    private static List<RemotePlayer> addGuests(ClientGameTestContext context, PlasmoVoiceClient voice) {
+        return context.computeOnClient(client -> {
+            var guests = new ArrayList<RemotePlayer>();
+            for (int i = 0; i < NAMES.size(); i++) {
+                var speaker = example(i, false);
+                var guest = new RemotePlayer(client.level, new GameProfile(speaker.id(), speaker.name()));
+                guest.setId(-100 - i);
+                guest.snapTo(client.player.position().add(0, 3 + i, 0));
+                client.level.addEntity(guest);
+                guests.add(guest);
+                if (i < 3) {
+                    voice.getServerConnection().orElseThrow().handle(new PlayerInfoUpdatePacket(
+                            new VoicePlayerInfo(speaker.id(), speaker.name(), false, false, false)));
+                }
+            }
+            return guests;
+        });
+    }
+
+    private static void checkEligibility(ClientGameTestContext context, PlasmoPeekClient mod,
+                                         PlasmoVoiceClient voice, RemotePlayer guest) {
+        var connection = voice.getServerConnection().orElseThrow();
+        var volumes = voice.getConfig().getVoice().getVolumes();
+        int range = voice.getActivationManager().getActivationByName("proximity").orElseThrow().getDistance();
+        context.runOnClient(client -> guest.snapTo(client.player.position().add(0, range + 1, 0)));
+        expect(context, mod, SECOND, THIRD);
+        context.runOnClient(client -> guest.snapTo(client.player.position().add(0, range, 0)));
+        expect(context, mod, SECOND, THIRD, FIRST);
+        context.runOnClient(client -> volumes.setPlayerMute(FIRST.id(), true));
+        expect(context, mod, SECOND, THIRD);
+        context.runOnClient(client -> volumes.setPlayerMute(FIRST.id(), false));
+        expect(context, mod, SECOND, THIRD, FIRST);
+        for (int i = 0; i < 3; i++) {
+            var muted = new VoicePlayerInfo(FIRST.id(), FIRST.name(), i == 0, i == 1, i == 2);
+            context.runOnClient(client -> connection.handle(new PlayerInfoUpdatePacket(muted)));
+            expect(context, mod, SECOND, THIRD);
+            context.runOnClient(client -> connection.handle(new PlayerInfoUpdatePacket(
+                    new VoicePlayerInfo(FIRST.id(), FIRST.name(), false, false, false))));
+            expect(context, mod, SECOND, THIRD, FIRST);
+        }
+        context.runOnClient(client -> connection.handle(new PlayerDisconnectPacket(FIRST.id())));
+        expect(context, mod, SECOND, THIRD);
+        context.runOnClient(client -> {
+            volumes.setMute("proximity", true);
+            connection.handle(new PlayerInfoUpdatePacket(new VoicePlayerInfo(FIRST.id(), FIRST.name(), false, false, false)));
+        });
+        expect(context, mod);
+        context.runOnClient(client -> volumes.setMute("proximity", false));
+        expect(context, mod, FIRST, SECOND, THIRD);
+    }
+
+    private static void expect(ClientGameTestContext context, PlasmoPeekClient mod, Speaker... players) {
+        context.waitTicks(3);
+        var actual = context.computeOnClient(client -> List.copyOf(mod.speakers.visible()));
+        if (!actual.equals(List.of(players))) {
+            throw new AssertionError("Expected " + List.of(players) + " but got " + actual);
+        }
+    }
+
+    private static void checkOpacity(ClientGameTestContext context, PlasmoPeekClient mod) {
+        setScale(context, 2);
+        open(context);
+        if (context.computeOnClient(client -> slider(client.gui.screen().children()).active)) {
+            throw new AssertionError("Idle opacity should be inactive in speaking-only mode");
+        }
+        cycle(context, Boolean.class);
+        for (int percent : new int[]{65, 99, 1}) {
+            context.runOnClient(client -> {
+                var slider = slider(client.gui.screen().children());
+                if (!slider.active) {
+                    throw new AssertionError("Opacity slider stayed inactive");
+                }
+                double x = slider.getX() + 4 + (slider.getWidth() - 8) * (percent - 1) / 98.0;
+                var click = new MouseButtonEvent(x, slider.getY() + 10, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+                if (!slider.mouseClicked(click, false)) {
+                    throw new AssertionError("Slider did not accept click");
+                }
+                slider.mouseReleased(click);
+            });
+            context.waitTicks(2);
+            if (percent == 65) {
+                context.takeScreenshot("opacity-preview");
+            }
+            var saved = new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, percent);
+            save(context, saved);
+            expect(context, mod, example(2, true), FIRST, SECOND);
+            context.takeScreenshot("opacity-" + percent);
+            open(context);
+            if (percent == 65) {
+                cycle(context, Boolean.class);
+                save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 65));
+                expect(context, mod, example(2, true));
+                open(context);
+                cycle(context, Boolean.class);
+                save(context, saved);
+                expect(context, mod, example(2, true), FIRST, SECOND);
+                open(context);
+            }
+        }
+        context.clickScreenButton("gui.cancel");
+        context.waitFor(client -> client.gui.screen() == null);
+    }
+
+    private static AbstractSliderButton slider(List<?> widgets) {
+        return widgets.stream().filter(AbstractSliderButton.class::isInstance).map(AbstractSliderButton.class::cast)
+                .findFirst().orElseThrow();
+    }
+
+    private static void setScale(ClientGameTestContext context, int scale) {
+        context.runOnClient(client -> {
+            client.options.guiScale().set(scale);
+            client.resizeGui();
+        });
+        context.waitTicks(3);
+    }
+
+    private static void open(ClientGameTestContext context) {
+        context.getInput().pressKey(InputConstants.KEY_K);
+        context.waitForScreen(HudSettingsScreen.class);
+    }
+
+    private static void cycle(ClientGameTestContext context, Class<?> option) {
+        context.runOnClient(client -> {
+            for (var child : client.gui.screen().children()) {
+                if (child instanceof CycleButton<?> button && option.isInstance(button.getValue())) {
+                    button.onPress(new MouseButtonEvent(button.getX() + 5, button.getY() + 5,
+                            new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
+                    return;
+                }
+            }
+            throw new AssertionError("Option missing " + option);
+        });
+        context.waitTicks(2);
+    }
+
+    private static void save(ClientGameTestContext context, HudSettings settings) {
+        context.clickScreenButton("gui.done");
+        context.waitFor(client -> client.gui.screen() == null);
+        assertSaved(settings);
+        context.waitTicks(3);
+    }
+
+    private static void assertSaved(HudSettings expected) {
+        var current = new HudSettingsStore(FabricLoader.getInstance().getConfigDir());
+        if (!expected.equals(current.current())) {
+            throw new AssertionError("Expected " + expected + " but read " + current.current());
+        }
+    }
+
+    // Send silent Opus frames from the integrated server through Plasmo Voice's own UDP connection.
+    private static void checkVoiceStream(ClientGameTestContext context, TestSingleplayerContext world,
+                                         PlasmoPeekClient mod, boolean proximity) {
+        var id = context.computeOnClient(client -> client.player.getUUID());
+        var server = world.getServer();
+        PlasmoVoiceServer voice = ModVoiceServer.INSTANCE;
+        ServerAudioSource<?> source = server.computeOnServer(mc -> {
+            var player = voice.getPlayerManager().getPlayerById(id).orElseThrow();
+            var line = voice.getSourceLineManager().getLineByName("proximity").orElseThrow();
+            if (proximity) {
+                var local = line.createPlayerSource(player, false);
+                // This single-player test source needs to be audible to its own sender.
+                local.clearFilters();
+                return local;
+            }
+            var direct = line.createDirectSource(player, false);
+            direct.setSender(player);
+            return direct;
+        });
+        try (var frames = new ArrayAudioFrameProvider(voice, false)) {
+            frames.addSamples(new short[960 * 20]);
+            frames.setLoop(true);
+            var sender = source instanceof ServerPlayerSource local
+                    ? local.createAudioSender(frames, (short) 16)
+                    : ((ServerDirectSource) source).createAudioSender(frames);
+            sender.start();
+            try {
+                context.waitFor(client -> mod.speakers.visible().stream().anyMatch(s -> s.id().equals(id)), 500);
+                context.takeScreenshot(proximity ? "proximity" : "direct");
+            } finally {
+                sender.stop();
+            }
+        } finally {
+            server.runOnServer(mc -> source.remove());
+        }
+        context.waitFor(client -> mod.speakers.visible().isEmpty(), 500);
+        context.takeScreenshot(proximity ? "proximity-ended" : "direct-ended");
+    }
+
+}

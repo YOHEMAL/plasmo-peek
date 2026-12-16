@@ -1,19 +1,26 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.18.2'
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
 }
 
-group = 'dev.yohemal.plasmopopper'
-version = modVersion
-base.archivesName = "plasmo-popper-fabric-${minecraftVersion}"
-
-def targets = [
-    '26.2': [fabric: '0.161.0', modmenu: '20.0.3'],
-    '26.3': [fabric: '0.161.0', modmenu: '21.0.0']
-]
+def targets = file('gradle/targets.csv').readLines().drop(1).collectEntries { row ->
+    def (mc, jdk, loader, api, voiceTarget, voice, voiceRange, menu) = row.split(',')
+    [(mc): [jdk: jdk as int, loader: loader, api: api, voiceTarget: voiceTarget, voice: voice,
+            voiceRange: voiceRange, menu: menu]]
+}
 def target = targets[minecraftVersion]
 if (!target) {
     throw new GradleException("Unsupported minecraftVersion: $minecraftVersion. Choose from ${targets.keySet()}")
 }
+def remap = minecraftVersion.startsWith('1.')
+def voice = providers.gradleProperty('voiceVersion').getOrElse(target.voice)
+def oldVolumes = target.voice in ['2.0.9', '2.0.10', '2.1.8']
+def guice = target.voice.startsWith('2.0.')
+def gameTests = minecraftVersion in ['26.2', '26.3', '26.4']
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+group = 'dev.yohemal.plasmopeek'
+version = modVersion
+base.archivesName = "plasmo-peek-fabric-${minecraftVersion}"
 
 repositories {
     exclusiveContent {
@@ -26,24 +33,24 @@ repositories {
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    toolchain.languageVersion = JavaLanguageVersion.of(target.jdk)
     withSourcesJar()
 }
 
 loom {
     splitEnvironmentSourceSets()
     mods {
-        plasmo_popper {
+        plasmo_peek {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
         }
     }
 }
 
-fabricApi {
+if (gameTests) fabricApi {
     configureTests {
         createSourceSet = true
-        modId = 'plasmo_popper_gametest'
+        modId = 'plasmo_peek_gametest'
         enableGameTests = false
         enableClientGameTests = true
     }
@@ -51,27 +58,57 @@ fabricApi {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraftVersion}"
-    implementation "net.fabricmc:fabric-loader:${loaderVersion}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric}+${minecraftVersion}"
-    implementation("maven.modrinth:plasmo-voice:fabric-${minecraftVersion}-${voiceVersion}") {
+    if (remap) {
+        mappings loom.officialMojangMappings()
+    }
+    def implementationConfig = remap ? 'modImplementation' : 'implementation'
+    add(implementationConfig, "net.fabricmc:fabric-loader:${target.loader}")
+    add(implementationConfig, "net.fabricmc.fabric-api:fabric-api:${target.api}")
+    add(implementationConfig, "maven.modrinth:plasmo-voice:fabric-${target.voiceTarget}-${voice}") {
         transitive = false
     }
-    def modMenu = "maven.modrinth:modmenu:${target.modmenu}"
-    clientCompileOnly(modMenu) { transitive = false }
+    def modMenu = "maven.modrinth:modmenu:${target.menu}"
+    add(remap ? 'modCompileOnly' : 'clientCompileOnly', modMenu) { transitive = false }
     if (!project.hasProperty('withoutModMenu')) {
-        clientRuntimeOnly(modMenu) { transitive = false }
+        add(remap ? 'modRuntimeOnly' : 'clientRuntimeOnly', modMenu) { transitive = false }
     }
 
+    if (guice) {
+        // Loom strips Plasmo Voice 2.0's nested JARs in dev. Production clients load them from Plasmo Voice.
+        clientRuntimeOnly('com.google.inject:guice:5.0.1') { transitive = false }
+        clientRuntimeOnly 'aopalliance:aopalliance:1.0'
+        clientRuntimeOnly 'javax.inject:javax.inject:1'
+        clientCompileOnly 'javax.inject:javax.inject:1'
+        testRuntimeOnly 'javax.inject:javax.inject:1'
+    }
     testImplementation sourceSets.client.output
     testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.12.2'
 }
 
+// Generate only the small API adapters. The HUD, settings and speaker logic stay shared.
+def parts = minecraftVersion.tokenize('.').collect { it as int }
+def mc = parts[0] * 10000 + parts[1] * 100 + (parts.size() == 3 ? parts[2] : 0)
+def adapters = tasks.register('generateAdapters', Sync) {
+    def params = [mc: mc, guice: guice, oldVolumes: oldVolumes, addonVersion: project.version.toString(),
+                  graphics: remap ? 'GuiGraphics' : 'GuiGraphicsExtractor']
+    inputs.properties params
+    from('src/compat') {
+        include '**/*.java.tpl'
+        expand(params)
+        rename { it - '.tpl' }
+    }
+    filteringCharset = 'UTF-8'
+    into layout.buildDirectory.dir('generated/sources/adapters')
+}
+sourceSets.client.java.srcDir(adapters)
+
 processResources {
-    def props = [version: version, minecraft: minecraftVersion, loader: loaderVersion, fabric: target.fabric]
+    def props = [version: version, minecraft: minecraftVersion, loader: target.loader,
+                 fabric: target.api.split('\\+')[0], java: target.jdk, voice: target.voiceRange]
     inputs.properties props
     filesMatching('fabric.mod.json') { expand props }
 }
 
 test { useJUnitPlatform() }
-check { dependsOn gametestClasses }
+if (gameTests) check { dependsOn gametestClasses }
