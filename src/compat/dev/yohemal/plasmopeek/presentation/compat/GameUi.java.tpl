@@ -65,7 +65,7 @@ public record GameUi(${graphics} gui) {
     public int guiHeight() { return gui.guiHeight(); }
     public int guiWidth() { return gui.guiWidth(); }
 
-    public void pushList(int x, int y, float scale) {
+    public void pushTransform(float x, float y, float scale) {
         var pose = gui.pose();
 <% if (mc >= 12106) { %>
         pose.pushMatrix();
@@ -78,7 +78,7 @@ public record GameUi(${graphics} gui) {
 <% } %>
     }
 
-    public void popList() {
+    public void popTransform() {
         gui.pose().${mc >= 12106 ? 'popMatrix' : 'popPose'}();
     }
 

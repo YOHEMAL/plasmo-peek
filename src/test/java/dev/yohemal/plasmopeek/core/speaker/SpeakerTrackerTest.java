@@ -28,6 +28,31 @@ class SpeakerTrackerTest {
     }
 
     @Test
+    void speakingTimeSurvivesRepeatedFramesAndResetsOnSilenceRemovalAndDisconnect() {
+        tracker.hear(first, "One");
+        tracker.finishTick();
+        long sample = System.nanoTime() + 1_000_000L;
+        long elapsed = tracker.speakingNanos(first, sample);
+        assertTrue(elapsed >= 1_000_000L);
+        tracker.hear(second, "Two");
+        tracker.nearby(first, "One");
+        tracker.hear(first, "One");
+        tracker.hear(first, "One");
+        tracker.finishTick();
+        assertEquals(elapsed, tracker.speakingNanos(first, sample));
+        tracker.nearby(first, "One");
+        tracker.finishTick();
+        assertEquals(0, tracker.speakingNanos(first, sample));
+        assertEquals(0, tracker.speakingNanos(second, sample));
+        tracker.hear(first, "One");
+        tracker.finishTick();
+        long later = System.nanoTime() + 1_000_000L;
+        assertTrue(tracker.speakingNanos(first, later) >= 1_000_000L);
+        tracker.clear();
+        assertEquals(0, tracker.speakingNanos(first, later));
+    }
+
+    @Test
     void silenceRemovesHeadsAtTheNextUpdate() {
         tracker.hear(first, "One");
         tracker.hear(second, "Two");

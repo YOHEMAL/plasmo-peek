@@ -2,8 +2,10 @@ package dev.yohemal.plasmopeek.infra.config;
 
 import dev.yohemal.plasmopeek.core.speaker.HudSettings;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Alignment;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Animation;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Content;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Side;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Theme;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +36,47 @@ class HudSettingsStoreTest {
                 }
             }
         }
+    }
+
+    @Test
+    void themesAndAnimationsRoundTripEvenWhenHeadsAreHidden() {
+        var store = new HudSettingsStore(dir);
+        for (var theme : Theme.values()) {
+            for (var animation : Animation.values()) {
+                var options = new HudSettings(Side.RIGHT, Alignment.TOP, Content.ID_ONLY, true, 50, 120, theme, animation);
+                store.save(options);
+                assertTrue(store.flush());
+                var loaded = new HudSettingsStore(dir).current();
+                assertEquals(options, loaded);
+                assertEquals(animation == Animation.BOUNCE ? Animation.NONE : animation, loaded.effectiveAnimation());
+            }
+        }
+    }
+
+    @Test
+    void readsLegacyHeadBounceUnlessAnAnimationIsSelected() throws IOException {
+        for (String name : new String[]{"plasmo_popper.properties", "plasmo_peek.properties"}) {
+            var file = dir.resolve(name);
+            Files.writeString(file, "headBounce=true\n");
+            assertEquals(Animation.BOUNCE, new HudSettingsStore(dir).current().animation());
+            Files.writeString(file, "headBounce=false\n");
+            assertEquals(Animation.NONE, new HudSettingsStore(dir).current().animation());
+            Files.writeString(file, "headBounce=false\nanimation=FADE\n");
+            assertEquals(Animation.FADE, new HudSettingsStore(dir).current().animation());
+        }
+    }
+
+    @Test
+    void unknownAppearanceOptionsFallBackIndependently() throws IOException {
+        var file = dir.resolve("plasmo_peek.properties");
+        Files.writeString(file, "theme=unknown\nanimation=SLIDE\n");
+        var slide = new HudSettingsStore(dir).current();
+        assertEquals(Theme.DARK, slide.theme());
+        assertEquals(Animation.SLIDE, slide.effectiveAnimation());
+        Files.writeString(file, "theme=LIGHT\nanimation=unknown\n");
+        var light = new HudSettingsStore(dir).current();
+        assertEquals(Theme.LIGHT, light.theme());
+        assertEquals(Animation.BOUNCE, light.effectiveAnimation());
     }
 
     @Test

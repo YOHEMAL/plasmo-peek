@@ -4,8 +4,10 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Alignment;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Animation;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Content;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Side;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Theme;
 import dev.yohemal.plasmopeek.core.speaker.Speaker;
 import dev.yohemal.plasmopeek.infra.config.HudSettingsStore;
 import dev.yohemal.plasmopeek.presentation.settings.HudSettingsScreen;
@@ -16,6 +18,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -35,6 +38,7 @@ import su.plo.voice.server.ModVoiceServer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 public final class SpeakerHudGameTest implements FabricClientGameTest {
@@ -114,16 +118,14 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             expect(context, mod, self, FIRST, SECOND, THIRD);
             context.takeScreenshot("idle");
             checkEligibility(context, mod, voice, guests.getFirst(), self);
-            context.runOnClient(client -> talking = true);
-            expect(context, mod, example(2, true), self, FIRST, SECOND);
-            context.takeScreenshot("left-center");
+            checkAppearance(context, mod, self);
             context.runOnClient(client -> talking = false);
             expect(context, mod, self, FIRST, SECOND, THIRD);
             context.runOnClient(client -> talking = true);
             open(context);
             cycle(context, Side.class);
             cycle(context, Alignment.class);
-            context.takeScreenshot("settings-right");
+            captureSettings(context, "settings-right");
             closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.BOTH, true, 30));
             context.takeScreenshot("right-top");
             checkDisplaySize(context);
@@ -133,10 +135,25 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             context.takeScreenshot("icons");
             open(context);
             cycle(context, Content.class);
+            if (PlasmoPeekClient.SETTINGS.current().effectiveAnimation() != Animation.NONE) {
+                throw new AssertionError("Head bounce should be inactive without icons");
+            }
+            checkReplay(context, false);
             cycle(context, Alignment.class);
             closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 30));
             context.takeScreenshot("ids");
             open(context);
+            cycle(context, Animation.class);
+            assertSaved(new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 30, 100,
+                    Theme.DARK, Animation.SLIDE));
+            if (PlasmoPeekClient.SETTINGS.current().effectiveAnimation() != Animation.SLIDE) {
+                throw new AssertionError("Slide should be available without icons");
+            }
+            checkReplay(context, true);
+            context.takeScreenshot("ids-slide-preview");
+            for (int i = 1; i < Animation.values().length; i++) {
+                cycle(context, Animation.class);
+            }
             cycle(context, Content.class);
             cycle(context, Alignment.class);
             cycle(context, Side.class);
@@ -248,6 +265,58 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
         }
     }
 
+    private void checkAppearance(ClientGameTestContext context, PlasmoPeekClient mod, Speaker self) {
+        for (var animation : List.of(Animation.SLIDE, Animation.FADE, Animation.ZOOM, Animation.NONE, Animation.BOUNCE)) {
+            open(context);
+            cycle(context, Animation.class);
+            var name = animation.name().toLowerCase(Locale.ROOT);
+            checkReplay(context, animation != Animation.NONE);
+            context.takeScreenshot("animation-preview-" + name);
+            closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30, 100,
+                    Theme.DARK, animation));
+            context.runOnClient(client -> talking = true);
+            context.waitFor(client -> mod.speakers.speakingNanos(THIRD.id(), System.nanoTime()) >= 90_000_000L, 500);
+            context.takeScreenshot(switch (animation) {
+                case NONE -> "bounce-off";
+                case BOUNCE -> "bounce-on";
+                default -> "animation-" + name;
+            });
+            expect(context, mod, example(2, true), self, FIRST, SECOND);
+            if (animation != Animation.BOUNCE) {
+                context.runOnClient(client -> talking = false);
+                expect(context, mod, self, FIRST, SECOND, THIRD);
+            }
+        }
+        context.waitFor(client -> mod.speakers.speakingNanos(THIRD.id(), System.nanoTime()) >= 300_000_000L, 500);
+        context.takeScreenshot("left-center");
+
+        // Keep the same speaker active while comparing the four themes.
+        for (var theme : List.of(Theme.LIGHT, Theme.MINECRAFT, Theme.TRANSPARENT, Theme.DARK)) {
+            open(context);
+            cycle(context, Theme.class);
+            var name = theme.name().toLowerCase(Locale.ROOT);
+            context.takeScreenshot("theme-preview-" + name);
+            closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30, 100,
+                    theme, Animation.BOUNCE));
+            context.takeScreenshot("theme-" + name);
+        }
+    }
+
+    private static void checkReplay(ClientGameTestContext context, boolean enabled) {
+        String key = "plasmo_peek.settings.replay";
+        context.runOnClient(client -> {
+            var text = Component.translatable(key).getString();
+            var replay = client.gui.screen().children().stream().filter(Button.class::isInstance)
+                    .map(Button.class::cast).filter(button -> button.getMessage().getString().equals(text))
+                    .findFirst().orElseThrow();
+            if (replay.active != enabled) throw new AssertionError("Unexpected replay state");
+        });
+        if (enabled) {
+            context.clickScreenButton(key);
+            context.waitTicks(2);
+        }
+    }
+
     private static void checkDisplaySize(ClientGameTestContext context) {
         for (int percent : new int[]{50, 137, 200, 100}) {
             open(context);
@@ -298,7 +367,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             });
             context.waitTicks(2);
             if (percent == 65) {
-                context.takeScreenshot("opacity-preview");
+                captureSettings(context, "opacity-preview");
             }
             var saved = new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, percent);
             closeWithDone(context, saved);
@@ -338,18 +407,31 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
         context.waitForScreen(HudSettingsScreen.class);
     }
 
-    private static void cycle(ClientGameTestContext context, Class<?> option) {
+    private static void cycle(ClientGameTestContext context, Class<?> type) {
         context.runOnClient(client -> {
             for (var child : client.gui.screen().children()) {
-                if (child instanceof CycleButton<?> button && option.isInstance(button.getValue())) {
+                if (child instanceof CycleButton<?> button && type.isInstance(button.getValue())) {
+                    if (!button.active) throw new AssertionError("Inactive option " + type);
                     button.onPress(new MouseButtonEvent(button.getX() + 5, button.getY() + 5,
                             new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
                     return;
                 }
             }
-            throw new AssertionError("Option missing " + option);
+            throw new AssertionError("Option missing " + type);
         });
         context.waitTicks(2);
+    }
+
+    private static void captureSettings(ClientGameTestContext context, String name) {
+        context.takeScreenshot(name);
+        for (String language : List.of("en_us", "ja_jp")) {
+            context.runOnClient(client -> {
+                client.getLanguageManager().setSelected(language);
+                client.getLanguageManager().onResourceManagerReload(client.getResourceManager());
+            });
+            context.waitTicks(2);
+            if (language.equals("en_us")) context.takeScreenshot(name + "-en");
+        }
     }
 
     private static void closeWithDone(ClientGameTestContext context, HudSettings settings) {

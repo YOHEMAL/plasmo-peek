@@ -14,6 +14,7 @@ import java.util.UUID;
 public final class SpeakerTracker {
     private final Map<UUID, Speaker> roster = new LinkedHashMap<>();
     private final Map<UUID, Boolean> speakingThisTick = new HashMap<>();
+    private final Map<UUID, Long> speakingSince = new HashMap<>();
     private final List<Speaker> ordered = new ArrayList<>();
     private final List<Speaker> visible = Collections.unmodifiableList(ordered);
 
@@ -38,6 +39,7 @@ public final class SpeakerTracker {
 
     public void finishTick() {
         roster.keySet().retainAll(speakingThisTick.keySet());
+        speakingSince.keySet().removeIf(id -> !Boolean.TRUE.equals(speakingThisTick.get(id)));
         ordered.clear();
         for (var entry : roster.entrySet()) {
             var player = entry.getValue();
@@ -47,6 +49,8 @@ public final class SpeakerTracker {
                 entry.setValue(player);
             }
             if (speaking) {
+                // Start once per player, after merging all voice channels for this tick.
+                speakingSince.computeIfAbsent(player.id(), ignored -> System.nanoTime());
                 ordered.add(player);
             }
         }
@@ -62,9 +66,15 @@ public final class SpeakerTracker {
         return visible;
     }
 
+    public long speakingNanos(UUID id, long nowNanos) {
+        Long start = speakingSince.get(id);
+        return start == null ? 0 : nowNanos - start;
+    }
+
     public void clear() {
         roster.clear();
         speakingThisTick.clear();
+        speakingSince.clear();
         ordered.clear();
     }
 }

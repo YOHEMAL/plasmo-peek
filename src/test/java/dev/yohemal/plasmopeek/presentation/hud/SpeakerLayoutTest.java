@@ -2,8 +2,10 @@ package dev.yohemal.plasmopeek.presentation.hud;
 
 import dev.yohemal.plasmopeek.core.speaker.HudSettings;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Alignment;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Animation;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Content;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Side;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Theme;
 import org.junit.jupiter.api.Test;
 
 import static dev.yohemal.plasmopeek.presentation.hud.SpeakerLayout.*;
@@ -11,13 +13,73 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SpeakerLayoutTest {
     @Test
+    void headBouncesOnceAndStaysInsideTheRowGapAndScreen() {
+        assertEquals(0f, SpeakerAnimation.at(HudSettings.DEFAULT, 0).headLift());
+        assertEquals(2.25f, SpeakerAnimation.at(HudSettings.DEFAULT, 60_000_000L).headLift());
+        float peak = SpeakerAnimation.at(HudSettings.DEFAULT, 120_000_000L).headLift();
+        assertEquals(3f, peak);
+        assertEquals(2.25f, SpeakerAnimation.at(HudSettings.DEFAULT, 180_000_000L).headLift());
+        assertEquals(0f, SpeakerAnimation.at(HudSettings.DEFAULT, 240_000_000L).headLift());
+        assertEquals(0f, SpeakerAnimation.at(HudSettings.DEFAULT, 10_000_000_000L).headLift());
+        for (var content : Content.values()) {
+            var settings = new HudSettings(Side.RIGHT, Alignment.TOP, content, true, 30, 200);
+            assertEquals(content != Content.ID_ONLY, settings.effectiveAnimation() == Animation.BOUNCE);
+            if (settings.effectiveAnimation() == Animation.BOUNCE) {
+                var layout = vertical(240, 3, settings);
+                assertTrue(layout.start() > peak * settings.scale());
+                assertTrue(layout.step() - peak > HEAD);
+            }
+            var off = new HudSettings(Side.LEFT, Alignment.CENTER, content, false, 30, 100,
+                    Theme.DARK, Animation.NONE);
+            assertEquals(Animation.NONE, off.effectiveAnimation());
+        }
+    }
+
+    @Test
+    void rowAnimationsStartAtTheSelectedEdgeAndSettleOnceForEveryContentMode() {
+        for (var side : Side.values()) {
+            for (var content : Content.values()) {
+                for (var animation : Animation.values()) {
+                    var settings = new HudSettings(side, Alignment.CENTER, content, true, 30, 150, Theme.LIGHT, animation);
+                    var mid = SpeakerAnimation.at(settings, 120_000_000L);
+                    switch (settings.effectiveAnimation()) {
+                        case SLIDE -> assertEquals(side == Side.RIGHT ? 3f : -3f, mid.offsetX());
+                        case FADE -> assertEquals(65, mid.opacity());
+                        case ZOOM -> assertEquals(0.925f, mid.scale(), 0.0001f);
+                        case BOUNCE -> assertEquals(3f, mid.headLift());
+                        case NONE -> assertEquals(SpeakerAnimation.STILL, mid);
+                    }
+                    assertEquals(SpeakerAnimation.STILL, SpeakerAnimation.at(settings, 240_000_000L));
+                    assertEquals(SpeakerAnimation.STILL, SpeakerAnimation.at(settings, 5_000_000_000L));
+                }
+            }
+        }
+    }
+
+    @Test
+    void fadeStartsAtIdleOpacityOnlyForAlwaysVisibleLists() {
+        for (boolean always : new boolean[]{false, true}) {
+            var settings = new HudSettings(Side.LEFT, Alignment.TOP, Content.BOTH, always, 65, 100,
+                    Theme.TRANSPARENT, Animation.FADE);
+            int previous = SpeakerAnimation.at(settings, 0).opacity();
+            assertEquals(always ? 65 : 0, previous);
+            for (int ms = 10; ms <= 240; ms += 10) {
+                int opacity = SpeakerAnimation.at(settings, ms * 1_000_000L).opacity();
+                assertTrue(opacity >= previous && opacity <= 100);
+                previous = opacity;
+            }
+            assertEquals(100, previous);
+        }
+    }
+
+    @Test
     void percentScalesOnlyTheAlphaOfTheSkinTextAndBackground() {
-        assertEquals(0x4DFFFFFF, SpeakerHud.withOpacity(0xFFFFFFFF, 30));
-        assertEquals(0x3F0B141D, SpeakerHud.withOpacity(0xD10B141D, 30));
-        assertEquals(0xA6FFFFFF, SpeakerHud.withOpacity(0xFFFFFFFF, 65));
-        assertEquals(0xD10B141D, SpeakerHud.withOpacity(0xD10B141D, 100));
-        assertEquals(0x03FFFFFF, SpeakerHud.withOpacity(0xFFFFFFFF, 1));
-        assertEquals(0xFCFFFFFF, SpeakerHud.withOpacity(0xFFFFFFFF, 99));
+        assertEquals(0x4DFFFFFF, SpeakerPlate.withOpacity(0xFFFFFFFF, 30));
+        assertEquals(0x3F0B141D, SpeakerPlate.withOpacity(0xD10B141D, 30));
+        assertEquals(0xA6FFFFFF, SpeakerPlate.withOpacity(0xFFFFFFFF, 65));
+        assertEquals(0xD10B141D, SpeakerPlate.withOpacity(0xD10B141D, 100));
+        assertEquals(0x03FFFFFF, SpeakerPlate.withOpacity(0xFFFFFFFF, 1));
+        assertEquals(0xFCFFFFFF, SpeakerPlate.withOpacity(0xFFFFFFFF, 99));
     }
 
     @Test

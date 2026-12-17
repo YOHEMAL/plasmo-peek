@@ -2,6 +2,7 @@ package dev.yohemal.plasmopeek.infra.config;
 
 import dev.yohemal.plasmopeek.core.speaker.HudSettings;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Alignment;
+import dev.yohemal.plasmopeek.core.speaker.HudSettings.Animation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,13 +29,17 @@ public final class HudSettingsStore {
                 var defaults = HudSettings.DEFAULT;
                 // The former horizontal strip becomes a top-aligned list on the left.
                 boolean legacyTop = "TOP".equals(properties.getProperty("position"));
+                var legacyAnimation = "false".equalsIgnoreCase(properties.getProperty("headBounce"))
+                        ? Animation.NONE : defaults.animation();
                 current = new HudSettings(
                         option(properties, "position", defaults.position()),
                         option(properties, "alignment", legacyTop ? Alignment.TOP : defaults.alignment()),
                         option(properties, "content", defaults.content()),
                         Boolean.parseBoolean(properties.getProperty("alwaysShow")),
                         number(properties, "idleOpacity", defaults.idleOpacity()),
-                        number(properties, "scalePercent", defaults.scalePercent()));
+                        number(properties, "scalePercent", defaults.scalePercent()),
+                        option(properties, "theme", defaults.theme()),
+                        option(properties, "animation", legacyAnimation));
             } catch (IOException | IllegalArgumentException error) {
                 LOG.warn("Could not read {}, using defaults", source, error);
             }
@@ -90,8 +95,10 @@ public final class HudSettingsStore {
                         alwaysShow=%s
                         idleOpacity=%d
                         scalePercent=%d
+                        theme=%s
+                        animation=%s
                         """.formatted(selected.position(), selected.alignment(), selected.content(), selected.alwaysShow(),
-                        selected.idleOpacity(), selected.scalePercent()));
+                        selected.idleOpacity(), selected.scalePercent(), selected.theme(), selected.animation()));
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             } finally {
                 Files.deleteIfExists(temporary);

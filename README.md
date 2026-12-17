@@ -32,8 +32,18 @@ The preview updates at the edge of your screen as you adjust the settings. Each 
 | Display size | 50–200% in 1% steps | 100% |
 | Side | Left, Right | Left |
 | Alignment | [Center](docs/images/left.png), [Top](docs/images/left-top.png) | Center |
+| Theme | [Dark](docs/images/left.png), [Light](docs/images/theme-light.png), [Minecraft](docs/images/theme-minecraft.png), [No background](docs/images/theme-transparent.png) | Dark |
+| Animation | Head bounce, Slide, Fade, Zoom, None | Head bounce |
 
 Drag **Display size** to resize the whole list, including heads and names. The preview updates as you drag.
+
+Use **Theme** to change the background and text color. **Minecraft** adds a beveled border like a menu button. **No background** leaves just the heads or names you chose.
+
+An **Animation** plays once when someone starts talking, including you. Click **Replay animation** to see it again in the preview.
+
+- **Head bounce** makes [the player's head hop](docs/images/head-bounce.gif). It has no effect in **ID only** mode.
+- **Slide** brings the row in from the screen edge, **Fade** increases its opacity, and **Zoom** grows it to full size. All three work in **ID only** mode.
+- Choose **None** to turn animations off. If you previously turned off **Head bounce**, the update selects **None** for you.
 
 ### Keep yourself and nearby players visible
 

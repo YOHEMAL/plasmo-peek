@@ -9,8 +9,8 @@ class HeadPixelsTest {
     void opaqueGlassesHideTheEyesEvenWhenTheHeadIsFaded() {
         var face = HeadPixels.compose((x, y) -> x < 40 ? 0xFF993399 : 0xFF101010);
         for (int color : face) {
-            assertEquals(0x4D101010, SpeakerHud.withOpacity(color, 30));
-            assertEquals(0xA6101010, SpeakerHud.withOpacity(color, 65));
+            assertEquals(0x4D101010, SpeakerPlate.withOpacity(color, 30));
+            assertEquals(0xA6101010, SpeakerPlate.withOpacity(color, 65));
         }
     }
 
@@ -24,7 +24,7 @@ class HeadPixelsTest {
         });
         assertEquals(0xFF123456, face[0]);
         assertEquals(0xFF80007F, face[63]);
-        assertEquals(0x0380007F, SpeakerHud.withOpacity(face[63], 1));
-        assertEquals(0xFC80007F, SpeakerHud.withOpacity(face[63], 99));
+        assertEquals(0x0380007F, SpeakerPlate.withOpacity(face[63], 1));
+        assertEquals(0xFC80007F, SpeakerPlate.withOpacity(face[63], 99));
     }
 }

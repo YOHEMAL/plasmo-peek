@@ -32,10 +32,11 @@ public final class PlasmoPeekClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> SETTINGS.flush());
         ClientLifecycleEvents.CLIENT_STARTED.register(HeadTextures::onStart);
         ClientLifecycleEvents.CLIENT_STOPPING.register(HeadTextures::clear);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        // Disconnect can arrive on a Netty thread. Both the timers and head textures belong to the client.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             speakers.clear();
             HeadTextures.clear(client);
-        });
+        }));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             HeadTextures.tick(client);
             while (settingsKey.consumeClick()) {
@@ -49,6 +50,6 @@ public final class PlasmoPeekClient implements ClientModInitializer {
             }
             PlasmoSpeakers.update(plasmo.client(), speakers, client.player, client.level.players(), SETTINGS.current().alwaysShow());
         });
-        GameUi.registerHud(new SpeakerHud(speakers.visible(), SETTINGS::current));
+        GameUi.registerHud(new SpeakerHud(speakers, SETTINGS::current));
     }
 }
