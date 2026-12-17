@@ -35,7 +35,7 @@ Plasmo Voiceで話している人の顔とIDを、Minecraftの画面の左端か
 | テーマ | [ダーク](docs/images/left.png)、[ライト](docs/images/theme-light.png)、[Minecraft風](docs/images/theme-minecraft.png)、[背景なし](docs/images/theme-transparent.png) | ダーク |
 | アニメーション | ぴょこぴょこ、スライド、フェード、拡大、なし | ぴょこぴょこ |
 
-「表示サイズ」のスライダーを動かすと、アイコンやIDを含む一覧全体の大きさが変わります。
+「表示サイズ」のスライダーを動かすと、アイコンやIDを含む一覧全体の大きさが変わります。待機中の不透明度を1〜9%にした場合も、IDと残り人数の文字は消えないように10%で表示します。
 
 「**テーマ**」で一覧の背景と文字の色を変えられます。「Minecraft風」はボタンのような立体的な枠付きで、「背景なし」は顔やIDだけが残ります。
 

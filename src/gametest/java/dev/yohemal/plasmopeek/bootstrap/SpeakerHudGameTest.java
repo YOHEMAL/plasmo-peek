@@ -374,6 +374,18 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             expect(context, mod, example(2, true), self, FIRST, SECOND);
             context.takeScreenshot("opacity-" + percent);
             open(context);
+            if (percent == 1) {
+                cycle(context, Content.class);
+                cycle(context, Content.class);
+                for (int i = 0; i < 3; i++) cycle(context, Theme.class);
+                closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.ID_ONLY, true, 1, 100,
+                        Theme.TRANSPARENT, Animation.BOUNCE));
+                context.takeScreenshot("ids-transparent-1");
+                open(context);
+                cycle(context, Theme.class);
+                cycle(context, Content.class);
+                assertSaved(saved);
+            }
             if (percent == 65) {
                 cycle(context, Boolean.class);
                 closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 65));

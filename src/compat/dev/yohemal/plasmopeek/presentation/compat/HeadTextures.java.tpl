@@ -50,7 +50,12 @@ public final class HeadTextures {
 
     private static int[] compose(NativeImage image) {
         if (image.getWidth() != 64 || (image.getHeight() != 64 && image.getHeight() != 32)) return null;
-        return HeadPixels.compose(image::${mc >= 12102 ? 'getPixel' : 'getPixelRGBA'});
+        try {
+            return HeadPixels.compose(image::${mc >= 12102 ? 'getPixel' : 'getPixelRGBA'});
+        } catch (IllegalStateException | IllegalArgumentException unavailable) {
+            // Other skin providers may release CPU pixels after upload. Use the normal face renderer.
+            return null;
+        }
     }
 
     private HeadTextures(Object source, ${Id} skin, ResourceManager manager) {

@@ -87,12 +87,6 @@ public record GameUi(${graphics} gui) {
     }
 
     public void text(Font font, String name, int x, int y, int color, boolean shadow) {
-<% if (mc < 12106) { %>
-        // Older Font.adjustColor interprets alpha 0..3 as fully opaque. Use its lowest translucent value.
-        if ((color >>> 24) < 4) {
-            color = 0x04000000 | (color & 0xFFFFFF);
-        }
-<% } %>
         gui.${mc >= 260100 ? 'text' : 'drawString'}(font, name, x, y, color, shadow);
     }
 

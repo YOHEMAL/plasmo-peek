@@ -35,7 +35,7 @@ The preview updates at the edge of your screen as you adjust the settings. Each 
 | Theme | [Dark](docs/images/left.png), [Light](docs/images/theme-light.png), [Minecraft](docs/images/theme-minecraft.png), [No background](docs/images/theme-transparent.png) | Dark |
 | Animation | Head bounce, Slide, Fade, Zoom, None | Head bounce |
 
-Drag **Display size** to resize the whole list, including heads and names. The preview updates as you drag.
+Drag **Display size** to resize the whole list, including heads and names. At 1–9% idle opacity, names and the extra player count stay at 10% so the text remains visible.
 
 Use **Theme** to change the background and text color. **Minecraft** adds a beveled border like a menu button. **No background** leaves just the heads or names you chose.
 

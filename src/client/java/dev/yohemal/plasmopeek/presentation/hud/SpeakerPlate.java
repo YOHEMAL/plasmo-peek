@@ -17,6 +17,12 @@ final class SpeakerPlate {
         return (alpha << 24) | (color & 0xFFFFFF);
     }
 
+    static int textColor(Theme theme, int opacity) {
+        // Minecraft's text shader discards glyphs below 0.1 alpha. Keep IDs and +N visible
+        // even when there is no plate behind them. Faces and plates use the exact setting.
+        return withOpacity(theme == Theme.LIGHT ? 0xFF14202B : 0xFFFFFFFF, Math.max(10, opacity));
+    }
+
     static void head(GameUi gui, Theme theme, int x, int y, int opacity) {
         background(gui, theme, x, y, x + HEAD, y + HEAD, opacity, 0);
     }
@@ -28,9 +34,8 @@ final class SpeakerPlate {
         int x = right ? edge - width : edge;
         var theme = settings.theme();
         background(gui, theme, x, y, x + width, y + (counter ? 13 : PLATE), opacity, counter ? 0 : right ? -1 : 1);
-        boolean light = theme == Theme.LIGHT;
-        int color = withOpacity(light ? 0xFF14202B : 0xFFFFFFFF, opacity);
-        gui.text(font, text, x + (counter ? 4 : right ? 7 : 6), y + (counter ? 3 : 4), color, !light);
+        gui.text(font, text, x + (counter ? 4 : right ? 7 : 6), y + (counter ? 3 : 4),
+                textColor(theme, opacity), theme != Theme.LIGHT);
     }
 
     private static void background(GameUi gui, Theme theme, int x, int y, int end, int bottom, int opacity, int tip) {

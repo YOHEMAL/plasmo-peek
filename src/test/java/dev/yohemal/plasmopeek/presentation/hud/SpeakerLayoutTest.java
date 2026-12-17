@@ -73,7 +73,18 @@ class SpeakerLayoutTest {
     }
 
     @Test
-    void percentScalesOnlyTheAlphaOfTheSkinTextAndBackground() {
+    void textStaysAboveTheShaderCutoffWhileIconsAndBackgroundsCanBeFainter() {
+        for (var theme : Theme.values()) {
+            for (int percent = 1; percent <= 100; percent++) {
+                int text = SpeakerPlate.textColor(theme, percent);
+                assertEquals(Math.round(255 * Math.max(10, percent) / 100f), text >>> 24);
+                assertEquals(theme == Theme.LIGHT ? 0x14202B : 0xFFFFFF, text & 0xFFFFFF);
+            }
+        }
+    }
+
+    @Test
+    void percentScalesOnlyTheAlphaOfTheSkinAndBackground() {
         assertEquals(0x4DFFFFFF, SpeakerPlate.withOpacity(0xFFFFFFFF, 30));
         assertEquals(0x3F0B141D, SpeakerPlate.withOpacity(0xD10B141D, 30));
         assertEquals(0xA6FFFFFF, SpeakerPlate.withOpacity(0xFFFFFFFF, 65));
