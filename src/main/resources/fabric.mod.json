@@ -5,6 +5,7 @@
   "name": "Plasmo Peek",
   "description": "Shows active Plasmo Voice speakers and optional nearby players with heads, names, or both.",
   "environment": "client",
+  "mixins": ["plasmo_peek.client.mixins.json"],
   "entrypoints": {
     "client": ["dev.yohemal.plasmopeek.bootstrap.PlasmoPeekClient"],
     "modmenu": ["dev.yohemal.plasmopeek.bootstrap.ModMenuIntegration"]

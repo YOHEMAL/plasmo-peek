@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.yohemal.plasmopeek.presentation.mixin.skin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["SkinUploadMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

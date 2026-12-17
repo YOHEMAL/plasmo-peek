@@ -14,7 +14,8 @@ record SpeakerLayout(int start, int step, int visible, boolean showMore) {
 
     static SpeakerLayout vertical(int height, int count, HudSettings settings) {
         int step = (settings.content() == Content.ID_ONLY ? PLATE : HEAD) + GAP;
-        int room = Math.max(0, height - 2 * MARGIN);
+        // Keep the edge margin fixed in screen coordinates. Row sizes are in unscaled HUD units.
+        int room = Math.max(0, height - 2 * MARGIN) * 100 / settings.scalePercent();
         int capacity = (room + GAP) / step;
         boolean more = count > capacity && room >= step + MORE_HEIGHT;
         if (more) {
@@ -22,7 +23,7 @@ record SpeakerLayout(int start, int step, int visible, boolean showMore) {
         }
         int rows = Math.min(count, capacity);
         int used = Math.max(0, rows * step + (more ? MORE_HEIGHT : -GAP));
-        int start = settings.alignment() == Alignment.TOP ? MARGIN : (height - used) / 2;
+        int start = settings.alignment() == Alignment.TOP ? MARGIN : (height - Math.round(used * settings.scale())) / 2;
         return new SpeakerLayout(start, step, rows, more);
     }
 

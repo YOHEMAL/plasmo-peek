@@ -86,9 +86,12 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
                 context.setScreen(() -> new ModMenuIntegration().getModConfigScreenFactory().create(null));
                 context.waitForScreen(HudSettingsScreen.class);
                 cycle(context, Side.class);
-                context.clickScreenButton("gui.cancel");
+                assertSaved(new HudSettings(Side.RIGHT, Alignment.CENTER, Content.BOTH, false, 30));
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE);
                 context.waitFor(client -> client.gui.screen() == null);
-                assertSaved(HudSettings.DEFAULT);
+                open(context);
+                cycle(context, Side.class);
+                closeWithDone(context, HudSettings.DEFAULT);
             }
 
             setScale(context, 2);
@@ -97,8 +100,9 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             expect(context, mod);
             open(context);
             cycle(context, Boolean.class);
+            expect(context, mod, self);
             context.takeScreenshot("settings");
-            save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30));
+            closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30));
             expect(context, mod, self);
             context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(true));
             expect(context, mod);
@@ -120,22 +124,25 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             cycle(context, Side.class);
             cycle(context, Alignment.class);
             context.takeScreenshot("settings-right");
-            save(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.BOTH, true, 30));
+            closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.BOTH, true, 30));
             context.takeScreenshot("right-top");
+            checkDisplaySize(context);
             open(context);
             cycle(context, Content.class);
-            save(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.ICON_ONLY, true, 30));
+            closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.ICON_ONLY, true, 30));
             context.takeScreenshot("icons");
             open(context);
             cycle(context, Content.class);
             cycle(context, Alignment.class);
-            save(context, new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 30));
+            closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 30));
             context.takeScreenshot("ids");
             open(context);
             cycle(context, Content.class);
             cycle(context, Alignment.class);
             cycle(context, Side.class);
-            save(context, new HudSettings(Side.LEFT, Alignment.TOP, Content.BOTH, true, 30));
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitFor(client -> client.gui.screen() == null);
+            assertSaved(new HudSettings(Side.LEFT, Alignment.TOP, Content.BOTH, true, 30));
             context.takeScreenshot("left-top");
 
             context.getInput().resizeWindow(640, 360);
@@ -144,12 +151,6 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             context.getInput().resizeWindow(960, 540);
             setScale(context, 0);
             context.takeScreenshot("auto-scale");
-            open(context);
-            cycle(context, Boolean.class);
-            cycle(context, Alignment.class);
-            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            context.waitFor(client -> client.gui.screen() == null);
-            assertSaved(new HudSettings(Side.LEFT, Alignment.TOP, Content.BOTH, true, 30));
             context.runOnClient(client -> {
                 overflow = true;
                 for (int line = 1; line <= 10; line++) {
@@ -169,7 +170,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             open(context);
             cycle(context, Boolean.class);
             cycle(context, Alignment.class);
-            save(context, HudSettings.DEFAULT);
+            closeWithDone(context, HudSettings.DEFAULT);
             expect(context, mod, example(2, true));
             context.takeScreenshot("speaking-only");
             checkOpacity(context, mod, self);
@@ -182,7 +183,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             expect(context, mod, self);
             open(context);
             cycle(context, Boolean.class);
-            save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 1));
+            closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 1));
             expect(context, mod);
         }
     }
@@ -247,6 +248,34 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
         }
     }
 
+    private static void checkDisplaySize(ClientGameTestContext context) {
+        for (int percent : new int[]{50, 137, 200, 100}) {
+            open(context);
+            context.runOnClient(client -> {
+                var slider = client.gui.screen().children().stream().filter(AbstractSliderButton.class::isInstance)
+                        .map(AbstractSliderButton.class::cast).skip(1).findFirst().orElseThrow();
+                var button = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
+                double start = slider.getX() + 4;
+                double y = slider.getY() + 10;
+                double delta = (slider.getWidth() - 8) * (percent - 50) / 150.0;
+                var drag = new MouseButtonEvent(start + delta, y, button);
+                slider.mouseClicked(new MouseButtonEvent(start, y, button), false);
+                slider.mouseDragged(drag, delta, 0);
+                if (PlasmoPeekClient.SETTINGS.current().scalePercent() != percent) {
+                    throw new AssertionError("Display size did not change during drag");
+                }
+                slider.mouseReleased(drag);
+            });
+            context.waitTicks(2);
+            if (percent == 200) context.takeScreenshot("scale-preview");
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            context.waitFor(client -> client.gui.screen() == null);
+            assertSaved(new HudSettings(Side.RIGHT, Alignment.TOP, Content.BOTH, true, 30, percent));
+            context.waitTicks(3);
+            context.takeScreenshot("scale-" + percent);
+        }
+    }
+
     private static void checkOpacity(ClientGameTestContext context, PlasmoPeekClient mod, Speaker self) {
         setScale(context, 2);
         open(context);
@@ -272,22 +301,22 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
                 context.takeScreenshot("opacity-preview");
             }
             var saved = new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, percent);
-            save(context, saved);
+            closeWithDone(context, saved);
             expect(context, mod, example(2, true), self, FIRST, SECOND);
             context.takeScreenshot("opacity-" + percent);
             open(context);
             if (percent == 65) {
                 cycle(context, Boolean.class);
-                save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 65));
+                closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 65));
                 expect(context, mod, example(2, true));
                 open(context);
                 cycle(context, Boolean.class);
-                save(context, saved);
+                closeWithDone(context, saved);
                 expect(context, mod, example(2, true), self, FIRST, SECOND);
                 open(context);
             }
         }
-        context.clickScreenButton("gui.cancel");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitFor(client -> client.gui.screen() == null);
     }
 
@@ -323,14 +352,21 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
         context.waitTicks(2);
     }
 
-    private static void save(ClientGameTestContext context, HudSettings settings) {
+    private static void closeWithDone(ClientGameTestContext context, HudSettings settings) {
+        assertSaved(settings);
         context.clickScreenButton("gui.done");
         context.waitFor(client -> client.gui.screen() == null);
-        assertSaved(settings);
         context.waitTicks(3);
     }
 
     private static void assertSaved(HudSettings expected) {
+        var store = PlasmoPeekClient.SETTINGS;
+        if (!expected.equals(store.current())) {
+            throw new AssertionError("Expected live settings " + expected + " but got " + store.current());
+        }
+        if (!store.flush()) {
+            throw new AssertionError("Could not persist settings");
+        }
         var current = new HudSettingsStore(FabricLoader.getInstance().getConfigDir());
         if (!expected.equals(current.current())) {
             throw new AssertionError("Expected " + expected + " but read " + current.current());

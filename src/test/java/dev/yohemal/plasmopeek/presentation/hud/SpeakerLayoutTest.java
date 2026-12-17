@@ -38,6 +38,24 @@ class SpeakerLayoutTest {
     }
 
     @Test
+    void scaledListFitsWithFixedMarginsAndRoomForTheOverflowCount() {
+        for (int percent = 50; percent <= 200; percent++) {
+            for (var alignment : Alignment.values()) {
+                for (var content : Content.values()) {
+                    var options = new HudSettings(Side.RIGHT, alignment, content, true, 30, percent);
+                    var list = vertical(241, 100, options);
+                    assertTrue(list.showMore());
+                    float height = (list.visible() * list.step() + 13) * options.scale();
+                    assertTrue(list.start() >= MARGIN && list.start() + height <= 241 - MARGIN + 0.5f);
+                    assertTrue(height + list.step() * options.scale() > 241 - 2 * MARGIN);
+                    if (alignment == Alignment.TOP) assertEquals(MARGIN, list.start());
+                    else assertEquals(120.5f, list.start() + height / 2, 0.76f);
+                }
+            }
+        }
+    }
+
+    @Test
     void everySideAlignmentAndContentFitsInsideTheWindow() {
         assertArrayEquals(new Side[]{Side.LEFT, Side.RIGHT}, Side.values());
         for (var side : Side.values()) {

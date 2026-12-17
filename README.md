@@ -22,15 +22,18 @@ Press **K** in game to open settings. If you use Mod Menu, you can also go to **
 
 ![Plasmo Peek settings with a live preview in the upper right](docs/images/settings-en.png)
 
-Watch the preview at the edge of your screen as you make changes. Choose **Done** to save, or press **Cancel** or **Esc** to discard your changes.
+The preview updates at the edge of your screen as you adjust the settings. Each change is saved automatically. Click **Done** or press **Esc** to close the menu.
 
 | Setting | Options | Default |
 | --- | --- | --- |
 | Always show speakers | Off, On | Off |
 | Display | [Icon + ID](docs/images/right.png), [Icon only](docs/images/icons.png), [ID only](docs/images/ids.png) | Icon + ID |
 | Idle opacity | 1–99% in 1% steps | 30% |
+| Display size | 50–200% in 1% steps | 100% |
 | Side | Left, Right | Left |
 | Alignment | [Center](docs/images/left.png), [Top](docs/images/left-top.png) | Center |
+
+Drag **Display size** to resize the whole list, including heads and names. The preview updates as you drag.
 
 ### Keep yourself and nearby players visible
 

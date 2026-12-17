@@ -26,13 +26,63 @@ class HudSettingsStoreTest {
                 for (var content : Content.values()) {
                     for (boolean always : new boolean[]{true, false}) {
                         var options = new HudSettings(side, alignment, content, always, 65);
-                        assertTrue(store.save(options));
+                        store.save(options);
                         assertEquals(options, store.current());
+                        assertTrue(store.flush());
                         assertEquals(options, new HudSettingsStore(configDir).current());
                     }
                 }
             }
         }
+    }
+
+    @Test
+    void displaySizeDefaultsClampsAndPersistsIndependentlyOfOpacity() throws IOException {
+        var file = dir.resolve("plasmo_peek.properties");
+        for (String value : new String[]{"", "scalePercent=invalid"}) {
+            Files.writeString(file, "idleOpacity=84\n" + value);
+            var options = new HudSettingsStore(dir).current();
+            assertEquals(100, options.scalePercent());
+            assertEquals(84, options.idleOpacity());
+        }
+        var store = new HudSettingsStore(dir);
+        for (int percent : new int[]{25, 137, 251}) {
+            var options = new HudSettings(Side.RIGHT, Alignment.TOP, Content.ICON_ONLY, false, 84, percent);
+            store.save(options);
+            assertTrue(store.flush());
+            assertEquals(Math.max(50, Math.min(200, percent)), options.scalePercent());
+            assertEquals(options, new HudSettingsStore(dir).current());
+        }
+    }
+
+    @Test
+    void rapidSliderChangesApplyImmediatelyAndPersistTheLastValue() {
+        var store = new HudSettingsStore(dir);
+        for (int percent = 1; percent <= 99; percent++) {
+            var options = new HudSettings(Side.RIGHT, Alignment.TOP, Content.ID_ONLY, true, percent);
+            store.save(options);
+            assertEquals(options, store.current());
+        }
+        assertTrue(store.flush());
+        assertEquals(new HudSettings(Side.RIGHT, Alignment.TOP, Content.ID_ONLY, true, 99),
+                new HudSettingsStore(dir).current());
+    }
+
+    @Test
+    void failedSaveKeepsLiveSettingsAndAllowsRetry() throws IOException {
+        var configDir = Files.createFile(dir.resolve("config"));
+        var store = new HudSettingsStore(configDir);
+        var options = new HudSettings(Side.LEFT, Alignment.CENTER, Content.ICON_ONLY, true, 50);
+        store.save(options);
+        assertFalse(store.flush());
+        assertTrue(store.saveFailed());
+        assertEquals(options, store.current());
+
+        Files.delete(configDir);
+        store.save(options);
+        assertTrue(store.flush());
+        assertFalse(store.saveFailed());
+        assertEquals(options, new HudSettingsStore(configDir).current());
     }
 
     @Test
@@ -45,7 +95,8 @@ class HudSettingsStoreTest {
         var store = new HudSettingsStore(dir);
         assertEquals(new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 65), store.current());
         assertFalse(Files.exists(newFile));
-        assertTrue(store.save(HudSettings.DEFAULT));
+        store.save(HudSettings.DEFAULT);
+        assertTrue(store.flush());
         assertTrue(Files.exists(newFile));
         assertEquals(original, Files.readString(oldFile));
         assertEquals(HudSettings.DEFAULT, new HudSettingsStore(dir).current());

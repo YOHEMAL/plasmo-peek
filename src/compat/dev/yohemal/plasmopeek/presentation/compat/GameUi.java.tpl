@@ -65,6 +65,23 @@ public record GameUi(${graphics} gui) {
     public int guiHeight() { return gui.guiHeight(); }
     public int guiWidth() { return gui.guiWidth(); }
 
+    public void pushList(int x, int y, float scale) {
+        var pose = gui.pose();
+<% if (mc >= 12106) { %>
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(scale, scale);
+<% } else { %>
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.scale(scale, scale, 1);
+<% } %>
+    }
+
+    public void popList() {
+        gui.pose().${mc >= 12106 ? 'popMatrix' : 'popPose'}();
+    }
+
     public void fill(int left, int top, int right, int bottom, int color) {
         gui.fill(left, top, right, bottom, color);
     }
@@ -89,6 +106,14 @@ public record GameUi(${graphics} gui) {
 <% } else { %>
         var skin = player == null ? DefaultPlayerSkin.get(id) : player.getSkin();
 <% } %>
+        var head = (color >>> 24) == 255 ? null : HeadTextures.resolve(skin${mc < 12002 ? '' : mc < 12109 ? '.texture()' : '.body().texturePath()'});
+<% if (mc >= 12102) { %>
+        if (head != null) {
+            gui.blit(${mc >= 260400 ? 'net.minecraft.client.gui.GuiPipeline.TEXTURED' : mc >= 12106 ? 'net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED' : 'net.minecraft.client.renderer.RenderType::guiTextured'},
+                    head, x, y, 0f, 0f, size, size, 8, 8, 8, 8, color);
+            return;
+        }
+<% } %>
 <% if (mc >= 260100) { %>
         PlayerFaceExtractor.extractRenderState(gui, skin, x, y, size, color);
 <% } else if (mc >= 12102) { %>
@@ -97,7 +122,11 @@ public record GameUi(${graphics} gui) {
         gui.setColor(1, 1, 1, (color >>> 24) / 255f);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         try {
-            PlayerFaceRenderer.draw(gui, skin, x, y, size);
+            if (head != null) {
+                gui.blit(head, x, y, size, size, 0f, 0f, 8, 8, 8, 8);
+            } else {
+                PlayerFaceRenderer.draw(gui, skin, x, y, size);
+            }
         } finally {
             com.mojang.blaze3d.systems.RenderSystem.disableBlend();
             gui.setColor(1, 1, 1, 1);

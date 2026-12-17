@@ -8,12 +8,15 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
 
 public final class HudSettingsStore {
     private static final Logger LOG = LoggerFactory.getLogger("plasmo_peek");
     private final Path file;
     private volatile HudSettings current = HudSettings.DEFAULT;
+    private volatile CompletableFuture<Boolean> pending = CompletableFuture.completedFuture(true);
 
     public HudSettingsStore(Path configDir) {
         file = configDir.resolve("plasmo_peek.properties");
@@ -30,18 +33,19 @@ public final class HudSettingsStore {
                         option(properties, "alignment", legacyTop ? Alignment.TOP : defaults.alignment()),
                         option(properties, "content", defaults.content()),
                         Boolean.parseBoolean(properties.getProperty("alwaysShow")),
-                        idleOpacity(properties));
+                        number(properties, "idleOpacity", defaults.idleOpacity()),
+                        number(properties, "scalePercent", defaults.scalePercent()));
             } catch (IOException | IllegalArgumentException error) {
                 LOG.warn("Could not read {}, using defaults", source, error);
             }
         }
     }
 
-    private static int idleOpacity(Properties properties) {
+    private static int number(Properties properties, String key, int fallback) {
         try {
-            return Integer.parseInt(properties.getProperty("idleOpacity", String.valueOf(HudSettings.DEFAULT.idleOpacity())));
+            return Integer.parseInt(properties.getProperty(key, String.valueOf(fallback)));
         } catch (NumberFormatException error) {
-            return HudSettings.DEFAULT.idleOpacity();
+            return fallback;
         }
     }
 
@@ -57,20 +61,43 @@ public final class HudSettingsStore {
         return current;
     }
 
-    public boolean save(HudSettings selected) {
+    public synchronized void save(HudSettings selected) {
+        if (selected.equals(current) && !saveFailed()) {
+            return;
+        }
+        current = selected;
+        // Serialize writes across screens and skip slider positions superseded before their turn.
+        pending = pending.thenApplyAsync(ignored -> current != selected || write(selected));
+    }
+
+    public boolean saveFailed() {
+        return !pending.getNow(true);
+    }
+
+    public boolean flush() {
+        return pending.join();
+    }
+
+    private boolean write(HudSettings selected) {
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, """
-                    position=%s
-                    alignment=%s
-                    content=%s
-                    alwaysShow=%s
-                    idleOpacity=%d
-                    """.formatted(selected.position(), selected.alignment(), selected.content(), selected.alwaysShow(),
-                    selected.idleOpacity()));
-            current = selected;
+            Path temporary = Files.createTempFile(file.getParent(), "plasmo_peek", ".tmp");
+            try {
+                Files.writeString(temporary, """
+                        position=%s
+                        alignment=%s
+                        content=%s
+                        alwaysShow=%s
+                        idleOpacity=%d
+                        scalePercent=%d
+                        """.formatted(selected.position(), selected.alignment(), selected.content(), selected.alwaysShow(),
+                        selected.idleOpacity(), selected.scalePercent()));
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
             return true;
-        } catch (IOException error) {
+        } catch (IOException | SecurityException error) {
             LOG.error("Could not save {}", file, error);
             return false;
         }

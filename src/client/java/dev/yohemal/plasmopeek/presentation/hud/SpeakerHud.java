@@ -40,33 +40,47 @@ public final class SpeakerHud {
 
         var selected = settings.get();
         var layout = vertical(gui.guiHeight(), speakers.size(), selected);
-        int y = layout.start();
-        for (int i = 0; i < layout.visible(); i++) {
-            var speaker = speakers.get(i);
-            var info = connection.getPlayerInfo(speaker.id());
-            String username = info != null ? GameUi.name(info) : speaker.name();
-            drawRow(gui, client.font, selected, y, info, speaker.id(), username, speaker.speaking());
-            y += layout.step();
-        }
-        if (layout.showMore()) {
-            String more = "+" + (speakers.size() - layout.visible());
-            int width = client.font.width(more) + 8;
-            int x = selected.position() == Side.RIGHT ? gui.guiWidth() - MARGIN - width : MARGIN;
-            int opacity = speakers.get(layout.visible()).speaking() ? 100 : selected.idleOpacity();
-            gui.fill(x, y, x + width, y + 13, withOpacity(BACKGROUND, opacity));
-            gui.text(client.font, more, x + 4, y + 3, withOpacity(WHITE, opacity), true);
+        gui.pushList(edge(gui, selected), layout.start(), selected.scale());
+        try {
+            int y = 0;
+            for (int i = 0; i < layout.visible(); i++) {
+                var speaker = speakers.get(i);
+                var info = connection.getPlayerInfo(speaker.id());
+                String username = info != null ? GameUi.name(info) : speaker.name();
+                drawRow(gui, client.font, selected, y, info, speaker.id(), username, speaker.speaking());
+                y += layout.step();
+            }
+            if (layout.showMore()) {
+                String more = "+" + (speakers.size() - layout.visible());
+                int width = client.font.width(more) + 8;
+                int x = selected.position() == Side.RIGHT ? -width : 0;
+                int opacity = speakers.get(layout.visible()).speaking() ? 100 : selected.idleOpacity();
+                gui.fill(x, y, x + width, y + 13, withOpacity(BACKGROUND, opacity));
+                gui.text(client.font, more, x + 4, y + 3, withOpacity(WHITE, opacity), true);
+            }
+        } finally {
+            gui.popList();
         }
     }
 
-    public static void preview(GameUi gui, Minecraft client, HudSettings settings) {
+    private static int edge(GameUi gui, HudSettings settings) {
+        return settings.position() == Side.RIGHT ? gui.guiWidth() - MARGIN : MARGIN;
+    }
+
+    public static void preview(GameUi gui, Minecraft client, HudSettings settings, int height) {
         var user = client.getUser();
         var connection = client.getConnection();
         var info = connection == null ? null : connection.getPlayerInfo(user.getProfileId());
-        var layout = vertical(gui.guiHeight(), settings.alwaysShow() ? 2 : 1, settings);
-        drawRow(gui, client.font, settings, layout.start(), info, user.getProfileId(), user.getName(), true);
-        if (settings.alwaysShow()) {
-            drawRow(gui, client.font, settings, layout.start() + layout.step(), null, PREVIEW_ID,
-                    "Alex".equals(user.getName()) ? "Steve" : "Alex", false);
+        var layout = vertical(height, settings.alwaysShow() ? 2 : 1, settings);
+        gui.pushList(edge(gui, settings), layout.start(), settings.scale());
+        try {
+            drawRow(gui, client.font, settings, 0, info, user.getProfileId(), user.getName(), true);
+            if (settings.alwaysShow() && layout.visible() > 1) {
+                drawRow(gui, client.font, settings, layout.step(), null, PREVIEW_ID,
+                        "Alex".equals(user.getName()) ? "Steve" : "Alex", false);
+            }
+        } finally {
+            gui.popList();
         }
     }
 
@@ -81,7 +95,7 @@ public final class SpeakerHud {
         int opacity = speaking ? 100 : settings.idleOpacity();
         int background = withOpacity(BACKGROUND, opacity);
         int foreground = withOpacity(WHITE, opacity);
-        int edge = right ? gui.guiWidth() - MARGIN : MARGIN;
+        int edge = 0;
         if (settings.content() != Content.ID_ONLY) {
             int head = right ? edge - HEAD : edge;
             gui.fill(head, y, head + HEAD, y + HEAD, background);

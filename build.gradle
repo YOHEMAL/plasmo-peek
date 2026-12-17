@@ -89,12 +89,15 @@ dependencies {
 // Generate only the small API adapters. The HUD, settings and speaker logic stay shared.
 def parts = minecraftVersion.tokenize('.').collect { it as int }
 def mc = parts[0] * 10000 + parts[1] * 100 + (parts.size() == 3 ? parts[2] : 0)
+// Only these clients discard downloaded skin pixels during upload.
+def captureSkin = mc < 12104 || mc >= 260400
 def adapters = tasks.register('generateAdapters', Sync) {
     def params = [mc: mc, guice: guice, oldVolumes: oldVolumes, addonVersion: project.version.toString(),
                   graphics: remap ? 'GuiGraphics' : 'GuiGraphicsExtractor']
     inputs.properties params
     from('src/compat') {
         include '**/*.java.tpl'
+        if (!captureSkin) exclude '**/SkinUploadMixin.java.tpl'
         expand(params)
         rename { it - '.tpl' }
     }
@@ -104,10 +107,15 @@ def adapters = tasks.register('generateAdapters', Sync) {
 sourceSets.client.java.srcDir(adapters)
 
 processResources {
+    def skinMixins = 'plasmo_peek.client.mixins.json'
+    if (!captureSkin) exclude skinMixins
     def props = [version: version, minecraft: minecraftVersion, loader: target.loader,
                  fabric: target.api.split('\\+')[0], java: target.jdk, voice: target.voiceRange]
     inputs.properties props
-    filesMatching('fabric.mod.json') { expand props }
+    filesMatching('fabric.mod.json') {
+        expand props
+        if (!captureSkin) filter { String line -> line.replace('"' + skinMixins + '"', '') }
+    }
 }
 
 test { useJUnitPlatform() }
