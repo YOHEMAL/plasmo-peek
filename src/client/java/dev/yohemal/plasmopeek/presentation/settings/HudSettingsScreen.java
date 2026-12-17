@@ -82,8 +82,16 @@ public final class HudSettingsScreen extends SettingsBase {
         replay.active = selected.effectiveAnimation() != Animation.NONE;
         previewStartNanos = System.nanoTime();
         opacity.active = selected.alwaysShow();
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, ignored -> onClose())
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, ignored -> finishSaving())
                 .bounds(right, y + 110, 150, 20).build());
+    }
+
+    private void finishSaving() {
+        var selected = settings.current();
+        // Retry a failed save, and don't close over a newer edit or a screen opened with Esc.
+        settings.save(selected).thenAcceptAsync(saved -> {
+            if (saved && GameUi.screen(minecraft) == this && settings.current() == selected) onClose();
+        }, minecraft);
     }
 
     private void updateSelection() {

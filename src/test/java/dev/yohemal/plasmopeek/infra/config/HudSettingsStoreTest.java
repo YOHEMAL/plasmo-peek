@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class HudSettingsStoreTest {
     @TempDir Path dir;
@@ -109,6 +110,34 @@ class HudSettingsStoreTest {
         assertTrue(store.flush());
         assertEquals(new HudSettings(Side.RIGHT, Alignment.TOP, Content.ID_ONLY, true, 99),
                 new HudSettingsStore(dir).current());
+    }
+
+    @Test
+    void savesThroughSharedSettingsLinkWithoutReplacingIt() throws IOException {
+        var shared = Files.writeString(dir.resolve("shared.properties"), "theme=LIGHT\n");
+        var file = dir.resolve("plasmo_peek.properties");
+        try {
+            Files.createSymbolicLink(file, shared.getFileName());
+        } catch (UnsupportedOperationException | IOException unavailable) {
+            assumeTrue(false, "Symbolic links unavailable on this filesystem");
+        }
+        var store = new HudSettingsStore(dir);
+        assertEquals(Theme.LIGHT, store.current().theme());
+        assertTrue(store.save(HudSettings.DEFAULT).toCompletableFuture().join());
+        assertTrue(Files.isSymbolicLink(file));
+        assertTrue(Files.readString(shared).contains("theme=DARK"));
+    }
+
+    @Test
+    void saveDoesNotReplaceADirectoryAndCanBeRetriedWithUnchangedValues() throws IOException {
+        var store = new HudSettingsStore(dir);
+        var folder = Files.createDirectory(dir.resolve("plasmo_peek.properties"));
+        var options = new HudSettings(Side.RIGHT, Alignment.CENTER, Content.BOTH, false, 30);
+        assertFalse(store.save(options).toCompletableFuture().join());
+        assertTrue(Files.isDirectory(folder));
+        Files.delete(folder);
+        assertTrue(store.save(store.current()).toCompletableFuture().join());
+        assertEquals(options, new HudSettingsStore(dir).current());
     }
 
     @Test

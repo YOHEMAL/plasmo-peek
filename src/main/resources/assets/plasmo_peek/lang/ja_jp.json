@@ -29,5 +29,5 @@
   "plasmo_peek.settings.alignment": "縦位置",
   "plasmo_peek.settings.top": "上揃え",
   "plasmo_peek.settings.center": "中央揃え",
-  "plasmo_peek.settings.error": "設定を保存できませんでした"
+  "plasmo_peek.settings.error": "設定を保存できませんでした。「完了」で再試行"
 }

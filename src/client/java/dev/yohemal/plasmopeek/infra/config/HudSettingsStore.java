@@ -7,11 +7,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 
 public final class HudSettingsStore {
     private static final Logger LOG = LoggerFactory.getLogger("plasmo_peek");
@@ -66,13 +69,14 @@ public final class HudSettingsStore {
         return current;
     }
 
-    public synchronized void save(HudSettings selected) {
+    public synchronized CompletionStage<Boolean> save(HudSettings selected) {
         if (selected.equals(current) && !saveFailed()) {
-            return;
+            return pending;
         }
         current = selected;
         // Serialize writes across screens and skip slider positions superseded before their turn.
         pending = pending.thenApplyAsync(ignored -> current != selected || write(selected));
+        return pending;
     }
 
     public boolean saveFailed() {
@@ -86,20 +90,31 @@ public final class HudSettingsStore {
     private boolean write(HudSettings selected) {
         try {
             Files.createDirectories(file.getParent());
+            String data = """
+                    position=%s
+                    alignment=%s
+                    content=%s
+                    alwaysShow=%s
+                    idleOpacity=%d
+                    scalePercent=%d
+                    theme=%s
+                    animation=%s
+                    """.formatted(selected.position(), selected.alignment(), selected.content(), selected.alwaysShow(),
+                    selected.idleOpacity(), selected.scalePercent(), selected.theme(), selected.animation());
+            if (Files.isDirectory(file)) throw new IOException("Expected a settings file, found a directory");
+            // Profiles can share one settings file. Replacing the link would silently detach this profile.
+            if (Files.isSymbolicLink(file)) {
+                Files.writeString(file, data);
+                return true;
+            }
             Path temporary = Files.createTempFile(file.getParent(), "plasmo_peek", ".tmp");
             try {
-                Files.writeString(temporary, """
-                        position=%s
-                        alignment=%s
-                        content=%s
-                        alwaysShow=%s
-                        idleOpacity=%d
-                        scalePercent=%d
-                        theme=%s
-                        animation=%s
-                        """.formatted(selected.position(), selected.alignment(), selected.content(), selected.alwaysShow(),
-                        selected.idleOpacity(), selected.scalePercent(), selected.theme(), selected.animation()));
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+                Files.writeString(temporary, data);
+                try {
+                    Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException | FileAlreadyExistsException error) {
+                    Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+                }
             } finally {
                 Files.deleteIfExists(temporary);
             }

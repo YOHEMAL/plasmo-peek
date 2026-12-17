@@ -29,5 +29,5 @@
   "plasmo_peek.settings.alignment": "Alignment",
   "plasmo_peek.settings.top": "Top",
   "plasmo_peek.settings.center": "Center",
-  "plasmo_peek.settings.error": "Could not save settings"
+  "plasmo_peek.settings.error": "Save failed. Select Done to retry."
 }
