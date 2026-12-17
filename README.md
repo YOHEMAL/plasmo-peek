@@ -2,62 +2,27 @@
 
 # Plasmo Peek
 
-Plasmo Peek is a client-side Fabric mod that shows who's speaking in Plasmo Voice along the left or right edge of your Minecraft screen. Show only active speakers, or keep yourself and nearby players visible at lower opacity between conversations.
+See who's talking in Plasmo Voice, with player heads and names along the left or right edge of your Minecraft screen. By default, the list appears only while someone is speaking.
 
-![BluePen... is speaking above three idle players, including you (Player0), on the left side of the screen](docs/images/left.png)
+[Download Plasmo Peek](https://github.com/YOHEMAL/plasmo-peek/releases/latest) · Minecraft Java Edition 1.20–26.4 (Fabric)
+
+![The speaker is at the top of the list on the left, with three idle players faded below](docs/images/left.png)
 
 ## Installation
 
-1. Install Fabric Loader, Fabric API, and [Plasmo Voice](https://modrinth.com/mod/plasmo-voice) for your version of Minecraft Java Edition.
-2. Put **one** matching Plasmo Peek JAR in your client's `mods` folder. Remove the previous JAR when updating. Files ending in `-sources.jar` are for developers.
-3. Join a world with Plasmo Voice enabled. You only need Plasmo Peek on your client.
+1. Install Fabric Loader, Fabric API, and [Plasmo Voice](https://modrinth.com/mod/plasmo-voice) for your version of Minecraft.
+2. Under **Assets** on the [download page](https://github.com/YOHEMAL/plasmo-peek/releases/latest), choose the file that matches your Minecraft version. If you play on 1.20.1, look for a filename starting with `plasmo-peek-fabric-1.20.1-`.
+3. Put the downloaded `.jar` file in your Minecraft `mods` folder and join a world with Plasmo Voice enabled. You only need Plasmo Peek on your own device.
 
-### Choosing the right JAR
+**Updating?** Replace the old file with the new one. Your settings and shortcut carry over from Plasmo Popper, the previous name of this mod.
 
-The filename is `plasmo-peek-fabric-<Minecraft version>-<mod version>.jar`. For example, use `plasmo-peek-fabric-1.20.1-0.3.0.jar` for Minecraft 1.20.1. If you used Plasmo Popper, the previous name of this mod, remove its JAR as well.
+## Customize the display
 
-The table below lists the versions used to build each JAR. Builds use Fabric Loader 0.20.0 for Minecraft 26.4 and 0.19.5 for all other versions. Some Plasmo Voice and Fabric API files support several versions of Minecraft. Check the supported versions on Modrinth when choosing a file.
-
-<details>
-<summary>Supported Minecraft versions and dependencies</summary>
-
-| Minecraft Java Edition | Java | Fabric API | Plasmo Voice | Mod Menu (optional) |
-| --- | --- | --- | --- | --- |
-| 26.4 | 25 | 0.169.4+26.4 | 2.2.1 | 22.0.0-rc.1 |
-| 26.3 | 25 | 0.161.0+26.3 | 2.2.1 | 21.0.0 |
-| 26.2 | 25 | 0.161.0+26.2 | 2.2.1 | 20.0.3 |
-| 26.1.2 | 25 | 0.155.5+26.1.2 | 2.2.1 | 18.0.2 |
-| 26.1.1 | 25 | 0.155.5+26.1.2 | 2.2.1 | 18.0.2 |
-| 26.1 | 25 | 0.155.5+26.1.2 | 2.2.1 | 18.0.2 |
-| 1.21.11 | 21 | 0.141.7+1.21.11 | 2.2.1 | 17.0.1 |
-| 1.21.10 | 21 | 0.138.4+1.21.10 | 2.1.8 | 16.0.1 |
-| 1.21.9 | 21 | 0.134.1+1.21.9 | 2.1.8 | 16.0.1 |
-| 1.21.8 | 21 | 0.136.1+1.21.8 | 2.2.1 | 15.0.2 |
-| 1.21.7 | 21 | 0.129.0+1.21.7 | 2.2.1 | 15.0.2 |
-| 1.21.6 | 21 | 0.128.2+1.21.6 | 2.2.1 | 15.0.2 |
-| 1.21.5 | 21 | 0.128.2+1.21.5 | 2.1.8 | 14.0.2 |
-| 1.21.4 | 21 | 0.119.4+1.21.4 | 2.2.1 | 13.0.4 |
-| 1.21.3 | 21 | 0.114.1+1.21.3 | 2.1.8 | 12.0.1 |
-| 1.21.2 | 21 | 0.106.1+1.21.2 | 2.1.8 | 12.0.1 |
-| 1.21.1 | 21 | 0.116.19+1.21.1 | 2.2.1 | 11.0.5 |
-| 1.21 | 21 | 0.102.0+1.21 | 2.2.1 | 11.0.5 |
-| 1.20.6 | 21 | 0.100.8+1.20.6 | 2.0.10 | 10.0.0 |
-| 1.20.5 | 21 | 0.97.8+1.20.5 | 2.0.9 | 10.0.0 |
-| 1.20.4 | 17 | 0.97.3+1.20.4 | 2.1.17 | 9.2.0 |
-| 1.20.3 | 17 | 0.91.1+1.20.3 | 2.1.17 | 9.0.0 |
-| 1.20.2 | 17 | 0.91.6+1.20.2 | 2.0.10 | 8.0.1 |
-| 1.20.1 | 17 | 0.92.13+1.20.1 | 2.1.17 | 7.2.2 |
-| 1.20 | 17 | 0.83.0+1.20 | 2.1.17 | 7.0.1 |
-
-</details>
-
-## Display settings
-
-Press **K** in game or open **Mod Menu → Plasmo Peek → Configure**. To change the shortcut, look under **Multiplayer** in Minecraft's key bindings.
+Press **K** in game to open settings. If you use Mod Menu, you can also go to **Mod Menu → Plasmo Peek → Configure**.
 
 ![Plasmo Peek settings with a live preview in the upper right](docs/images/settings-en.png)
 
-The preview updates as you change the settings. Choose **Done** to save, or use **Cancel** or **Esc** to discard your changes.
+Watch the preview at the edge of your screen as you make changes. Choose **Done** to save, or press **Cancel** or **Esc** to discard your changes.
 
 | Setting | Options | Default |
 | --- | --- | --- |
@@ -67,65 +32,43 @@ The preview updates as you change the settings. Choose **Done** to save, or use 
 | Side | Left, Right | Left |
 | Alignment | [Center](docs/images/left.png), [Top](docs/images/left-top.png) | Center |
 
-Turn on **Always show speakers** to use the [idle opacity slider](docs/images/opacity-preview-en.png). It adjusts the player head, ID, and background together. The mod remembers your value when you turn the setting off.
+### Keep yourself and nearby players visible
 
-[1% opacity](docs/images/opacity-1.png) · [30% opacity](docs/images/left.png) · [65% opacity](docs/images/opacity-65.png) · [99% opacity](docs/images/opacity-99.png)
+Turn on **Always show speakers** to keep yourself and nearby Plasmo Voice users visible at lower opacity between conversations. [Your icon or name](docs/images/proximity-ended.png) stays on screen even when you're alone.
 
-Plasmo Peek saves your settings in `config/plasmo_peek.properties`. If that file is missing, it reads `config/plasmo_popper.properties` from the previous version. Choosing **Done** writes the new file and leaves the old one in place. Your key binding carries over too.
+[Active speakers](docs/images/left.png) move to the top at 100% opacity and return to their previous positions when they stop talking. Use the [idle opacity slider](docs/images/opacity-preview-en.png) to adjust how faded everyone else looks.
 
-The old **Top** position now maps to **Left** with **Top** alignment. The horizontal row across the top of the screen has been retired.
+Compare idle opacity at [1%](docs/images/opacity-1.png) · [30%](docs/images/idle.png) · [65%](docs/images/opacity-65.png) · [99%](docs/images/opacity-99.png)
 
-### Always show speakers
+## Frequently asked questions
 
-- **Off** shows you while you're transmitting and other players while you can hear them.
-- **On** also shows you and nearby players connected to Plasmo Voice. [Your row](docs/images/proximity-ended.png) stays visible even when you're alone. [Idle players](docs/images/idle.png) use the opacity you selected. [Active speakers](docs/images/left.png) move to the top at 100% opacity and return to their previous positions when they stop talking.
-- **Your proximity chat distance** determines which idle players appear. A player with a shorter transmission range may be on the list even if their voice can't reach you.
-- Players with a muted microphone, a server mute, or voice chat disabled are hidden, including you. Players you've muted or turned down to zero are also hidden. Muting the proximity channel or setting its volume to zero hides all idle players, including you.
-- Players you hear beyond your proximity range, such as in a group call, appear while speaking. Each player gets one row even if you hear them through several channels. Plasmo Peek does not analyze or record microphone audio.
+### Why can I see someone on the list but can't hear them?
 
-### How the overlay behaves
+Your own proximity chat distance in Plasmo Voice determines which idle players appear. If another player has set a shorter range, you may see them on the list even when their voice can't reach you.
 
-- IDs fit in 10 characters. Longer IDs show the first seven characters followed by `...`. For example, `BluePenguin` appears as `BluePen...`. A default skin appears if the player's skin is unavailable.
-- The overlay fits as many rows as the screen allows and shows the remaining count as `+N`. It stays in place even when [chat overlaps it](docs/images/overflow-chat.png) or a boss bar or scoreboard appears.
-- The overlay hides when you press F1 to hide the HUD or open a menu, the debug screen, or the player list.
-- If you see both overlays, you can turn off Plasmo Voice's built-in overlay for the relevant channel in its settings.
+If you hear someone outside that range, such as in a group call, they appear while speaking.
 
-## Building and testing
+### Why is someone missing from the list?
 
-All Minecraft versions share the `main` branch. Each row in [the target list](gradle/targets.csv) represents one Minecraft version. The build generates adapters for differences in rendering, input, and voice APIs from [src/compat](src/compat) into `build/generated/sources/adapters`.
+- Muting your microphone hides your own entry. Players who have muted their microphones, been muted by the server, or disabled voice chat are also hidden.
+- If a specific player is missing, check whether you've muted them or set their volume to zero.
+- Muting proximity chat or setting its volume to zero hides everyone who isn't speaking, including you.
+- The list disappears when you hide the HUD with F1 or open a menu, the debug screen, or the player list.
 
-Run Gradle with JDK 25. Gradle toolchains select Java 17, 21, or 25 for compilation based on the target. On Windows, use `gradlew.bat` in place of `./gradlew`.
+### What do the dots after a name and the +15 at the bottom mean?
 
-### Develop for one version
+For names longer than 10 characters, you'll see the first seven followed by `...`. For example, `BluePenguin` appears as `BluePen...`.
 
-```sh
-./gradlew build -PminecraftVersion=1.20.1
-./gradlew runClient -PminecraftVersion=1.20.1
-```
+The number at the bottom counts players who didn't fit on screen. [In this example, +15](docs/images/overflow-chat.png) means there are 15 more players.
 
-The default target is 26.3. Find the finished JAR in `build/libs/`. For Minecraft 1.20 through 1.21.11, Fabric Loom's `remapJar` prepares the distribution JAR. Files in `build/devlibs/` are for development.
+### Why do I see two speaker lists?
 
-### Package JARs for distribution
+Open Plasmo Voice settings and turn off its overlay for the channel that appears twice.
 
-Run the script with Python 3 from the project root. Omit the arguments to build every target, or list the Minecraft versions you need.
+### Can I change the settings key?
 
-```sh
-python3 tools/distribute.py
-python3 tools/distribute.py 1.20.1
-python3 tools/distribute.py 1.21.1 1.21.11 26.4
-```
+In Minecraft's key bindings, find **Open Plasmo Peek settings** under **Multiplayer** and choose a new key.
 
-The script runs unit tests and checks JAR metadata, Java versions, and Minecraft class mappings. It puts the JARs and `SHA256SUMS` in a folder under `build/distributions/`. It does not upload files or publish a release.
+### Does Plasmo Peek record my voice?
 
-To ship several Minecraft builds of the same mod version, attach their JARs and `SHA256SUMS` to a GitHub release tagged with the mod version, such as `v0.3.0`. For a single target, you can run `python3 tools/distribute.py 1.20.1` and use a separate tag such as `v0.3.0-mc1.20.1`. In either case, target the commit on `main` used for the build.
-
-### Client game tests
-
-```sh
-./gradlew runClientGameTest -PminecraftVersion=26.3 -PvoiceVersion=2.2.1
-./gradlew runClientGameTest -PminecraftVersion=26.2 -PvoiceVersion=2.1.17 -PwithoutModMenu
-```
-
-Automated client tests cover Minecraft 26.2, 26.3, and 26.4. They start the integrated server and Plasmo Voice, then send silent audio frames locally with you as the sender. They check that you appear once [while receiving proximity audio](docs/images/proximity.png), disappear when muted, and [return to idle](docs/images/proximity-ended.png) after the stream ends and you unmute.
-
-Tests use simulated players, connection data, and speaking states to check distance, connections, disconnections, muting, and speaker order. Calls between separate game clients remain untested. Screenshots go to `build/run/clientGameTest/screenshots/` on each run. The screenshots on this page use Minecraft 26.3 and Plasmo Voice 2.2.1.
+Plasmo Peek does not record or analyze audio from your microphone.
