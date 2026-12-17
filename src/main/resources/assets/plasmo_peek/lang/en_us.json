@@ -2,7 +2,7 @@
   "key.plasmo_popper.settings": "Open Plasmo Peek settings",
   "plasmo_peek.settings.title": "Plasmo Peek",
   "plasmo_peek.settings.always": "Always show speakers",
-  "plasmo_peek.settings.always_hint": "Show unmuted Plasmo Voice users within your proximity chat range. Speakers move to the top at 100% opacity.",
+  "plasmo_peek.settings.always_hint": "Show yourself and nearby Plasmo Voice users when unmuted. Speakers move to the top at 100% opacity.",
   "plasmo_peek.settings.opacity": "Idle opacity  %s",
   "plasmo_peek.settings.content": "Display",
   "plasmo_peek.settings.both": "Icon + ID",

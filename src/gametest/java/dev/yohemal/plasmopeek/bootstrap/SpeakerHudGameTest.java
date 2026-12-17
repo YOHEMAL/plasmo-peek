@@ -81,8 +81,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             world.getConnection().waitForChunksRender();
             context.waitFor(client -> voice.getUdpClientManager().isConnected(), 500);
             context.takeScreenshot("silent");
-            checkVoiceStream(context, world, mod, false);
-            checkVoiceStream(context, world, mod, true);
+            checkVoiceStream(context, world, mod, voice, false);
             if (loader.isModLoaded("modmenu")) {
                 context.setScreen(() -> new ModMenuIntegration().getModConfigScreenFactory().create(null));
                 context.waitForScreen(HudSettingsScreen.class);
@@ -93,20 +92,29 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             }
 
             setScale(context, 2);
-            var guests = addGuests(context, voice);
+            var self = context.computeOnClient(client ->
+                    new Speaker(client.player.getUUID(), client.player.getScoreboardName(), false));
             expect(context, mod);
             open(context);
             cycle(context, Boolean.class);
             context.takeScreenshot("settings");
             save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30));
-            expect(context, mod, FIRST, SECOND, THIRD);
+            expect(context, mod, self);
+            context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(true));
+            expect(context, mod);
+            context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(false));
+            expect(context, mod, self);
+            checkVoiceStream(context, world, mod, voice, true, self);
+
+            var guests = addGuests(context, voice);
+            expect(context, mod, self, FIRST, SECOND, THIRD);
             context.takeScreenshot("idle");
-            checkEligibility(context, mod, voice, guests.getFirst());
+            checkEligibility(context, mod, voice, guests.getFirst(), self);
             context.runOnClient(client -> talking = true);
-            expect(context, mod, example(2, true), FIRST, SECOND);
+            expect(context, mod, example(2, true), self, FIRST, SECOND);
             context.takeScreenshot("left-center");
             context.runOnClient(client -> talking = false);
-            expect(context, mod, FIRST, SECOND, THIRD);
+            expect(context, mod, self, FIRST, SECOND, THIRD);
             context.runOnClient(client -> talking = true);
             open(context);
             cycle(context, Side.class);
@@ -164,13 +172,17 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             save(context, HudSettings.DEFAULT);
             expect(context, mod, example(2, true));
             context.takeScreenshot("speaking-only");
-            checkOpacity(context, mod);
+            checkOpacity(context, mod, self);
             context.runOnClient(client -> {
                 talking = false;
                 for (var guest : guests) {
                     client.level.removeEntity(guest.getId(), Entity.RemovalReason.DISCARDED);
                 }
             });
+            expect(context, mod, self);
+            open(context);
+            cycle(context, Boolean.class);
+            save(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, false, 1));
             expect(context, mod);
         }
     }
@@ -196,35 +208,35 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
     }
 
     private static void checkEligibility(ClientGameTestContext context, PlasmoPeekClient mod,
-                                         PlasmoVoiceClient voice, RemotePlayer guest) {
+                                         PlasmoVoiceClient voice, RemotePlayer guest, Speaker self) {
         var connection = voice.getServerConnection().orElseThrow();
         var volumes = voice.getConfig().getVoice().getVolumes();
         int range = voice.getActivationManager().getActivationByName("proximity").orElseThrow().getDistance();
         context.runOnClient(client -> guest.snapTo(client.player.position().add(0, range + 1, 0)));
-        expect(context, mod, SECOND, THIRD);
+        expect(context, mod, self, SECOND, THIRD);
         context.runOnClient(client -> guest.snapTo(client.player.position().add(0, range, 0)));
-        expect(context, mod, SECOND, THIRD, FIRST);
+        expect(context, mod, self, SECOND, THIRD, FIRST);
         context.runOnClient(client -> volumes.setPlayerMute(FIRST.id(), true));
-        expect(context, mod, SECOND, THIRD);
+        expect(context, mod, self, SECOND, THIRD);
         context.runOnClient(client -> volumes.setPlayerMute(FIRST.id(), false));
-        expect(context, mod, SECOND, THIRD, FIRST);
+        expect(context, mod, self, SECOND, THIRD, FIRST);
         for (int i = 0; i < 3; i++) {
             var muted = new VoicePlayerInfo(FIRST.id(), FIRST.name(), i == 0, i == 1, i == 2);
             context.runOnClient(client -> connection.handle(new PlayerInfoUpdatePacket(muted)));
-            expect(context, mod, SECOND, THIRD);
+            expect(context, mod, self, SECOND, THIRD);
             context.runOnClient(client -> connection.handle(new PlayerInfoUpdatePacket(
                     new VoicePlayerInfo(FIRST.id(), FIRST.name(), false, false, false))));
-            expect(context, mod, SECOND, THIRD, FIRST);
+            expect(context, mod, self, SECOND, THIRD, FIRST);
         }
         context.runOnClient(client -> connection.handle(new PlayerDisconnectPacket(FIRST.id())));
-        expect(context, mod, SECOND, THIRD);
+        expect(context, mod, self, SECOND, THIRD);
         context.runOnClient(client -> {
             volumes.setMute("proximity", true);
             connection.handle(new PlayerInfoUpdatePacket(new VoicePlayerInfo(FIRST.id(), FIRST.name(), false, false, false)));
         });
         expect(context, mod);
         context.runOnClient(client -> volumes.setMute("proximity", false));
-        expect(context, mod, FIRST, SECOND, THIRD);
+        expect(context, mod, self, FIRST, SECOND, THIRD);
     }
 
     private static void expect(ClientGameTestContext context, PlasmoPeekClient mod, Speaker... players) {
@@ -235,7 +247,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void checkOpacity(ClientGameTestContext context, PlasmoPeekClient mod) {
+    private static void checkOpacity(ClientGameTestContext context, PlasmoPeekClient mod, Speaker self) {
         setScale(context, 2);
         open(context);
         if (context.computeOnClient(client -> slider(client.gui.screen().children()).active)) {
@@ -261,7 +273,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             }
             var saved = new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, percent);
             save(context, saved);
-            expect(context, mod, example(2, true), FIRST, SECOND);
+            expect(context, mod, example(2, true), self, FIRST, SECOND);
             context.takeScreenshot("opacity-" + percent);
             open(context);
             if (percent == 65) {
@@ -271,7 +283,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
                 open(context);
                 cycle(context, Boolean.class);
                 save(context, saved);
-                expect(context, mod, example(2, true), FIRST, SECOND);
+                expect(context, mod, example(2, true), self, FIRST, SECOND);
                 open(context);
             }
         }
@@ -327,7 +339,8 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
 
     // Send silent Opus frames from the integrated server through Plasmo Voice's own UDP connection.
     private static void checkVoiceStream(ClientGameTestContext context, TestSingleplayerContext world,
-                                         PlasmoPeekClient mod, boolean proximity) {
+                                         PlasmoPeekClient mod, PlasmoVoiceClient clientVoice,
+                                         boolean proximity, Speaker... after) {
         var id = context.computeOnClient(client -> client.player.getUUID());
         var server = world.getServer();
         PlasmoVoiceServer voice = ModVoiceServer.INSTANCE;
@@ -352,15 +365,22 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
                     : ((ServerDirectSource) source).createAudioSender(frames);
             sender.start();
             try {
-                context.waitFor(client -> mod.speakers.visible().stream().anyMatch(s -> s.id().equals(id)), 500);
+                context.waitFor(client -> mod.speakers.visible().size() == 1
+                        && mod.speakers.visible().getFirst().id().equals(id)
+                        && mod.speakers.visible().getFirst().speaking(), 500);
                 context.takeScreenshot(proximity ? "proximity" : "direct");
+                // Mute while the test server is still sending our own voice back to us.
+                context.runOnClient(client -> clientVoice.getConfig().getVoice().getMicrophoneDisabled().set(true));
+                expect(context, mod);
             } finally {
                 sender.stop();
+                context.runOnClient(client -> clientVoice.getConfig().getVoice().getMicrophoneDisabled().set(false));
             }
         } finally {
             server.runOnServer(mc -> source.remove());
         }
-        context.waitFor(client -> mod.speakers.visible().isEmpty(), 500);
+        var expected = List.of(after);
+        context.waitFor(client -> mod.speakers.visible().equals(expected), 500);
         context.takeScreenshot(proximity ? "proximity-ended" : "direct-ended");
     }
 
