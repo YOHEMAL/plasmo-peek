@@ -1,25 +1,27 @@
+[🇯🇵 日本語](./Readme_jp.md) / [🇺🇸 🇬🇧 English](./README.md)
+
 # Plasmo Peek
 
-Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft用のクライアント専用Fabric Modです。発話中の人だけを表示するか、近くにいる相手も薄く表示するかを選べます。
+Plasmo Peek is a client-side Fabric mod that shows who's speaking in Plasmo Voice along the left or right edge of your Minecraft screen. Show only active speakers, or keep yourself and nearby players visible at lower opacity between conversations.
 
-![左側の中央に、発話中のBluePen...と待機中の2人を表示](docs/images/left.png)
+![BluePen... is speaking above three idle players, including you (Player0), on the left side of the screen](docs/images/left.png)
 
-## 導入
+## Installation
 
-1. Minecraft Java Editionのバージョンに合うFabric Loader、Fabric API、[Plasmo Voice](https://modrinth.com/mod/plasmo-voice) を用意します。
-2. 対応するPlasmo PeekのJARを1つだけ、クライアントの `mods` フォルダーに入れます。更新時は古いバージョンのJARと入れ替えます。末尾が `-sources.jar` のファイルは開発用です。
-3. Plasmo Voiceが使えるワールドに参加します。サーバー側にPlasmo Peekを追加する必要はありません。
+1. Install Fabric Loader, Fabric API, and [Plasmo Voice](https://modrinth.com/mod/plasmo-voice) for your version of Minecraft Java Edition.
+2. Put **one** matching Plasmo Peek JAR in your client's `mods` folder. Remove the previous JAR when updating. Files ending in `-sources.jar` are for developers.
+3. Join a world with Plasmo Voice enabled. You only need Plasmo Peek on your client.
 
-### Minecraftに合うファイルの選び方
+### Choosing the right JAR
 
-ファイル名は `plasmo-peek-fabric-<Minecraftの版>-<Modの版>.jar` です。たとえばMinecraft 1.20.1には `plasmo-peek-fabric-1.20.1-0.3.0.jar` を使います。旧名のPlasmo Popperを使っていた場合も、古いJARを取り外してください。
+The filename is `plasmo-peek-fabric-<Minecraft version>-<mod version>.jar`. For example, use `plasmo-peek-fabric-1.20.1-0.3.0.jar` for Minecraft 1.20.1. If you used Plasmo Popper, the previous name of this mod, remove its JAR as well.
 
-次の表は各JARのビルドに使う組み合わせです。Fabric Loaderは26.4で0.20.0、その他の版で0.19.5を使います。Plasmo VoiceとFabric APIには、複数のMinecraftバージョンに対応する配布ファイルがあります。Modrinthの対応バージョン欄で自分のMinecraftの版を選択してください。
+The table below lists the versions used to build each JAR. Builds use Fabric Loader 0.20.0 for Minecraft 26.4 and 0.19.5 for all other versions. Some Plasmo Voice and Fabric API files support several versions of Minecraft. Check the supported versions on Modrinth when choosing a file.
 
 <details>
-<summary>対応するMinecraftと前提Modの一覧</summary>
+<summary>Supported Minecraft versions and dependencies</summary>
 
-| Minecraft Java Edition | Java | Fabric API | Plasmo Voice | Mod Menu（任意） |
+| Minecraft Java Edition | Java | Fabric API | Plasmo Voice | Mod Menu (optional) |
 | --- | --- | --- | --- | --- |
 | 26.4 | 25 | 0.169.4+26.4 | 2.2.1 | 22.0.0-rc.1 |
 | 26.3 | 25 | 0.161.0+26.3 | 2.2.1 | 21.0.0 |
@@ -49,62 +51,63 @@ Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft�
 
 </details>
 
-## 表示設定
+## Display settings
 
-ゲーム中に **K** を押すか、**Mod Menu → Plasmo Peek → 設定** を開きます。キーはMinecraftのキー割り当ての「マルチプレイ」で変更できます。
+Press **K** in game or open **Mod Menu → Plasmo Peek → Configure**. To change the shortcut, look under **Multiplayer** in Minecraft's key bindings.
 
-![右上にプレビューがある設定画面](docs/images/settings.png)
+![Plasmo Peek settings with a live preview in the upper right](docs/images/settings-en.png)
 
-ボタンやスライダーで変更すると、画面端のプレビューにすぐ反映されます。「完了」で保存し、「キャンセル」またはEscで変更を破棄します。
+The preview updates as you change the settings. Choose **Done** to save, or use **Cancel** or **Esc** to discard your changes.
 
-| 設定 | 選択肢 | 初期値 |
+| Setting | Options | Default |
 | --- | --- | --- |
-| 話者を常に表示 | オフ、オン | オフ |
-| 表示内容 | [アイコン＋ID](docs/images/right.png)、[アイコンのみ](docs/images/icons.png)、[IDのみ](docs/images/ids.png) | アイコン＋ID |
-| 話していない人の不透明度 | 1〜99%（1%刻み） | 30% |
-| 表示位置 | 左、右 | 左 |
-| 縦位置 | [中央揃え](docs/images/left.png)、[上揃え](docs/images/left-top.png) | 中央揃え |
+| Always show speakers | Off, On | Off |
+| Display | [Icon + ID](docs/images/right.png), [Icon only](docs/images/icons.png), [ID only](docs/images/ids.png) | Icon + ID |
+| Idle opacity | 1–99% in 1% steps | 30% |
+| Side | Left, Right | Left |
+| Alignment | [Center](docs/images/left.png), [Top](docs/images/left-top.png) | Center |
 
-「話者を常に表示」をオンにすると、[不透明度のスライダー](docs/images/opacity-preview.png)が使えます。ヘッド・ID・背景が一緒に変わります。常時表示をオフにしても数値は保持されます。
+Turn on **Always show speakers** to use the [idle opacity slider](docs/images/opacity-preview-en.png). It adjusts the player head, ID, and background together. The mod remembers your value when you turn the setting off.
 
-[1%の表示例](docs/images/opacity-1.png) ・ [30%の表示例](docs/images/left.png) ・ [65%の表示例](docs/images/opacity-65.png) ・ [99%の表示例](docs/images/opacity-99.png)
+[1% opacity](docs/images/opacity-1.png) · [30% opacity](docs/images/left.png) · [65% opacity](docs/images/opacity-65.png) · [99% opacity](docs/images/opacity-99.png)
 
-設定は `config/plasmo_peek.properties` に保存されます。このファイルがない場合は、旧版の `config/plasmo_popper.properties` を読み込みます。「完了」で新しいファイルに保存しても、旧ファイルはそのまま残ります。キーの割り当ても引き継がれます。
+Plasmo Peek saves your settings in `config/plasmo_peek.properties`. If that file is missing, it reads `config/plasmo_popper.properties` from the previous version. Choosing **Done** writes the new file and leaves the old one in place. Your key binding carries over too.
 
-旧版の「上」は「左・上揃え」に引き継がれます。画面上端の横一列表示は廃止しました。
+The old **Top** position now maps to **Left** with **Top** alignment. The horizontal row across the top of the screen has been retired.
 
-### 話者を常に表示
+### Always show speakers
 
-- **オフ** では自分が送信中のときと、相手の音声が聞こえているときだけ該当する人を表示します。
-- **オン** では、自分のPlasmo Voiceで設定した近距離チャットの距離内にいる、Plasmo Voice接続中の相手も表示します。[発話していない相手](docs/images/idle.png)はスライダーで選んだ不透明度で表示されます。[発話中の人](docs/images/left.png)は不透明度100%で一覧の先頭に移り、話し終わると元の位置に戻ります。
-- 近くの一覧からは、サーバーでミュート中、マイクをミュート中、音声を無効化中、こちらで個別にミュートまたは音量をゼロにした相手を除きます。距離外へ移動したり接続を切ったりすると一覧から外れます。近距離チャンネルをミュートした場合も待機中の相手を表示しません。
-- どちらの設定でも自分は送信中だけ表示します。グループ通話などで距離外から聞こえる相手は発話中に表示します。複数の音声経路で同じ人が聞こえても1行にまとめます。Plasmo Peekはマイク音声を解析・録音しません。
+- **Off** shows you while you're transmitting and other players while you can hear them.
+- **On** also shows you and nearby players connected to Plasmo Voice. [Your row](docs/images/proximity-ended.png) stays visible even when you're alone. [Idle players](docs/images/idle.png) use the opacity you selected. [Active speakers](docs/images/left.png) move to the top at 100% opacity and return to their previous positions when they stop talking.
+- **Your proximity chat distance** determines which idle players appear. A player with a shorter transmission range may be on the list even if their voice can't reach you.
+- Players with a muted microphone, a server mute, or voice chat disabled are hidden, including you. Players you've muted or turned down to zero are also hidden. Muting the proximity channel or setting its volume to zero hides all idle players, including you.
+- Players you hear beyond your proximity range, such as in a group call, appear while speaking. Each player gets one row even if you hear them through several channels. Plasmo Peek does not analyze or record microphone audio.
 
-### 表示の仕様
+### How the overlay behaves
 
-- IDは10文字まで表示します。11文字以上は先頭7文字と `...` で表示し、たとえば `BluePenguin` は `BluePen...` になります。スキンが取得できない場合は標準スキンを使います。
-- 画面の高さに収まる人数を表示し、残りは `+数字` で示します。[チャットと重なっても](docs/images/overflow-chat.png)、ボスバーやスコアボードが出ても表示位置は動きません。
-- F1でHUDを隠したときや、メニュー、デバッグ画面、プレイヤーリストを開いている間は非表示になります。
-- Plasmo Voice標準のオーバーレイも表示される場合は、Plasmo Voice側で対象チャンネルの表示をオフにできます。
+- IDs fit in 10 characters. Longer IDs show the first seven characters followed by `...`. For example, `BluePenguin` appears as `BluePen...`. A default skin appears if the player's skin is unavailable.
+- The overlay fits as many rows as the screen allows and shows the remaining count as `+N`. It stays in place even when [chat overlaps it](docs/images/overflow-chat.png) or a boss bar or scoreboard appears.
+- The overlay hides when you press F1 to hide the HUD or open a menu, the debug screen, or the player list.
+- If you see both overlays, you can turn off Plasmo Voice's built-in overlay for the relevant channel in its settings.
 
-## ビルドと検証
+## Building and testing
 
-全バージョンのソースは `main` で管理します。[対応表](gradle/targets.csv) の1行がMinecraftの1バージョンに対応します。画面描画・入力・音声APIの差分だけを [src/compat](src/compat) から生成します。生成したコードは `build/generated/sources/adapters` にあります。
+All Minecraft versions share the `main` branch. Each row in [the target list](gradle/targets.csv) represents one Minecraft version. The build generates adapters for differences in rendering, input, and voice APIs from [src/compat](src/compat) into `build/generated/sources/adapters`.
 
-Gradleの起動にはJDK 25を使います。コンパイルには対象版に応じたJava 17、21、25を使い、必要なJDKをGradleのツールチェーンで解決します。Windowsでは `./gradlew` を `gradlew.bat` に読み替えてください。
+Run Gradle with JDK 25. Gradle toolchains select Java 17, 21, or 25 for compilation based on the target. On Windows, use `gradlew.bat` in place of `./gradlew`.
 
-### 1バージョンを開発する
+### Develop for one version
 
 ```sh
 ./gradlew build -PminecraftVersion=1.20.1
 ./gradlew runClient -PminecraftVersion=1.20.1
 ```
 
-既定の対象は26.3です。JARは `build/libs/` に出力されます。1.20〜1.21.11ではFabric Loomの `remapJar` で配布用に変換します。`build/devlibs/` は開発用です。
+The default target is 26.3. Find the finished JAR in `build/libs/`. For Minecraft 1.20 through 1.21.11, Fabric Loom's `remapJar` prepares the distribution JAR. Files in `build/devlibs/` are for development.
 
-### 配布用JARをまとめる
+### Package JARs for distribution
 
-Python 3でプロジェクトのルートから実行します。引数を省略すると全バージョン、Minecraftの版を指定するとその版だけをビルドします。
+Run the script with Python 3 from the project root. Omit the arguments to build every target, or list the Minecraft versions you need.
 
 ```sh
 python3 tools/distribute.py
@@ -112,15 +115,17 @@ python3 tools/distribute.py 1.20.1
 python3 tools/distribute.py 1.21.1 1.21.11 26.4
 ```
 
-単体テスト、JAR内のメタデータ、Javaバージョン、Minecraftのクラス名の変換を確認した後、配布用JARと `SHA256SUMS` を `build/distributions/` の対象別フォルダーにまとめます。アップロードやリリースの公開は行いません。
+The script runs unit tests and checks JAR metadata, Java versions, and Minecraft class mappings. It puts the JARs and `SHA256SUMS` in a folder under `build/distributions/`. It does not upload files or publish a release.
 
-同じModの版をまとめて配布する場合は、GitHub Releasesで `v0.3.0` のようなタグを使い、各JARと `SHA256SUMS` を添付します。対象を1つに絞って配布する場合は、たとえば `python3 tools/distribute.py 1.20.1` で作ったファイルを `v0.3.0-mc1.20.1` のような固有のタグに添付できます。いずれもビルドに使った `main` のコミットを指定します。
+To ship several Minecraft builds of the same mod version, attach their JARs and `SHA256SUMS` to a GitHub release tagged with the mod version, such as `v0.3.0`. For a single target, you can run `python3 tools/distribute.py 1.20.1` and use a separate tag such as `v0.3.0-mc1.20.1`. In either case, target the commit on `main` used for the build.
 
-### クライアントテスト
+### Client game tests
 
 ```sh
 ./gradlew runClientGameTest -PminecraftVersion=26.3 -PvoiceVersion=2.2.1
 ./gradlew runClientGameTest -PminecraftVersion=26.2 -PvoiceVersion=2.1.17 -PwithoutModMenu
 ```
 
-自動クライアントテストの対象は26.2、26.3、26.4です。内蔵サーバーとPlasmo Voiceを起動し、テスト用の無音フレームをローカルで送信して[近距離音声の受信中](docs/images/proximity.png)と[終了後](docs/images/proximity-ended.png)を確認します。近距離の判定、接続・切断、各種ミュート、発話による並べ替えには、テスト用のプレイヤー、接続情報、発話状態を使います。実際の複数クライアント間の通話は検証していません。画像は実行ごとに `build/run/clientGameTest/screenshots/` に出力されます。このページの画像はMinecraft 26.3とPlasmo Voice 2.2.1で撮影しました。
+Automated client tests cover Minecraft 26.2, 26.3, and 26.4. They start the integrated server and Plasmo Voice, then send silent audio frames locally with you as the sender. They check that you appear once [while receiving proximity audio](docs/images/proximity.png), disappear when muted, and [return to idle](docs/images/proximity-ended.png) after the stream ends and you unmute.
+
+Tests use simulated players, connection data, and speaking states to check distance, connections, disconnections, muting, and speaker order. Calls between separate game clients remain untested. Screenshots go to `build/run/clientGameTest/screenshots/` on each run. The screenshots on this page use Minecraft 26.3 and Plasmo Voice 2.2.1.
