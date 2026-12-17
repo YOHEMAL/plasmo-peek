@@ -2,21 +2,23 @@
 
 # Plasmo Peek
 
-Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft用のクライアント専用Fabric Modです。発話中の人だけを表示するか、待機中の自分や近くの相手も薄く表示するかを選べます。
+Plasmo PeekはMinecraftのクライアント専用Fabric Modです。Plasmo Voiceで話している人を画面の左端か右端に表示します。設定で、話している人だけを表示するか、待機中の自分や近くのプレイヤーも薄く表示するかを選べます。
 
-![左側の中央に、発話中のBluePen...と、自分（Player0）を含む待機中の3人を表示](docs/images/left.png)
+![画面左端の中央に、発話中のBluePen...と、自分（Player0）を含む待機中の3人が並んでいる様子](docs/images/left.png)
 
 ## 導入
 
-1. Minecraft Java Editionのバージョンに合うFabric Loader、Fabric API、[Plasmo Voice](https://modrinth.com/mod/plasmo-voice) を用意します。
-2. 対応するPlasmo PeekのJARを1つだけ、クライアントの `mods` フォルダーに入れます。更新時は古いバージョンのJARと入れ替えます。末尾が `-sources.jar` のファイルは開発用です。
+1. お使いのMinecraft Java Editionのバージョンに合うFabric Loader、Fabric API、[Plasmo Voice](https://modrinth.com/mod/plasmo-voice) を用意します。
+2. Minecraftのバージョンに合うPlasmo PeekのJARを1つだけ、クライアントの `mods` フォルダーに入れます。更新する場合は古いJARと入れ替えます。ファイル名が `-sources.jar` で終わるものは開発用です。
 3. Plasmo Voiceが使えるワールドに参加します。サーバー側にPlasmo Peekを追加する必要はありません。
 
-### Minecraftに合うファイルの選び方
+### JARの選び方
 
-ファイル名は `plasmo-peek-fabric-<Minecraftの版>-<Modの版>.jar` です。たとえばMinecraft 1.20.1には `plasmo-peek-fabric-1.20.1-0.3.0.jar` を使います。旧名のPlasmo Popperを使っていた場合も、古いJARを取り外してください。
+ファイル名にはMinecraftとPlasmo Peekのバージョンがこの順に入ります。形式は `plasmo-peek-fabric-<Minecraftの版>-<Modの版>.jar` です。たとえばMinecraft 1.20.1には `plasmo-peek-fabric-1.20.1-0.3.0.jar` を使います。旧名のPlasmo Popperを使っていた場合も、古いJARを取り外してください。
 
-次の表は各JARのビルドに使う組み合わせです。Fabric Loaderは26.4で0.20.0、その他の版で0.19.5を使います。Plasmo VoiceとFabric APIには、複数のMinecraftバージョンに対応する配布ファイルがあります。Modrinthの対応バージョン欄で自分のMinecraftの版を選択してください。
+下の表は各JARのビルドに使うJavaとModのバージョンを示しています。Fabric LoaderはMinecraft 26.4で0.20.0、それ以外で0.19.5を使います。
+
+Plasmo VoiceやFabric APIの配布ファイルには、Minecraftの複数のバージョンに対応するものがあります。Modrinthの対応バージョン欄でお使いのMinecraftのバージョンを選択してください。
 
 <details>
 <summary>対応するMinecraftと前提Modの一覧</summary>
@@ -53,11 +55,11 @@ Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft�
 
 ## 表示設定
 
-ゲーム中に **K** を押すか、**Mod Menu → Plasmo Peek → 設定** を開きます。キーはMinecraftのキー割り当ての「マルチプレイ」で変更できます。
+設定画面を開くには、ゲーム中に **K** キーを押すか、**Mod Menu → Plasmo Peek → 設定** を選びます。キーはMinecraftの「キー割り当て」にある「マルチプレイ」で変更できます。
 
 ![右上にプレビューがある設定画面](docs/images/settings.png)
 
-ボタンやスライダーで変更すると、画面端のプレビューにすぐ反映されます。「完了」で保存し、「キャンセル」またはEscで変更を破棄します。
+ボタンやスライダーで設定を変えると、画面端のプレビューにすぐ反映されます。保存するには「完了」を、変更を取り消すには「キャンセル」またはEscキーを押します。
 
 | 設定 | 選択肢 | 初期値 |
 | --- | --- | --- |
@@ -67,47 +69,49 @@ Plasmo Voiceの話者を画面の左端または右端に並べる、Minecraft�
 | 表示位置 | 左、右 | 左 |
 | 縦位置 | [中央揃え](docs/images/left.png)、[上揃え](docs/images/left-top.png) | 中央揃え |
 
-「話者を常に表示」をオンにすると、[不透明度のスライダー](docs/images/opacity-preview.png)が使えます。ヘッド・ID・背景が一緒に変わります。常時表示をオフにしても数値は保持されます。
+「話者を常に表示」をオンにすると、[スライダー](docs/images/opacity-preview.png)で話していない人の不透明度を調整できます。ヘッド、ID、背景の不透明度が一緒に変わります。オフに戻しても、設定した値はそのままです。
 
 [1%の表示例](docs/images/opacity-1.png) ・ [30%の表示例](docs/images/left.png) ・ [65%の表示例](docs/images/opacity-65.png) ・ [99%の表示例](docs/images/opacity-99.png)
 
-設定は `config/plasmo_peek.properties` に保存されます。このファイルがない場合は、旧版の `config/plasmo_popper.properties` を読み込みます。「完了」で新しいファイルに保存しても、旧ファイルはそのまま残ります。キーの割り当ても引き継がれます。
+設定の保存先は `config/plasmo_peek.properties` です。このファイルがない場合は旧版の `config/plasmo_popper.properties` から設定を読み込みます。キーの割り当ても引き継がれます。
 
-旧版の「上」は「左・上揃え」に引き継がれます。画面上端の横一列表示は廃止しました。
+「完了」を押して新しいファイルに設定を保存しても、古いファイルはそのまま残ります。
+
+画面の上端に話者を横一列に並べる表示は廃止しました。旧版で表示位置を「上」に設定していた場合は「左・上揃え」に引き継がれます。
 
 ### 話者を常に表示
 
-- **オフ** では自分は音声の送信中、相手は声が聞こえている間だけ表示されます。
-- **オン** では、自分と、近くにいるPlasmo Voice利用者を表示します。周囲に誰もいないときも[自分の行](docs/images/proximity-ended.png)が残ります。[待機中](docs/images/idle.png)はスライダーで選んだ不透明度になり、[発話中](docs/images/left.png)は不透明度100%で一覧の先頭に移ります。話し終わると元の位置に戻ります。
-- 待機中の相手を表示する範囲は、**自分が設定した近距離チャットの距離**で決まります。相手が短い送信距離を設定していると、一覧にいても相手の声が届かないことがあります。
-- 自分も相手も、マイクをミュートしているとき、サーバーでミュートされているとき、音声を無効にしているときは表示しません。こちらで個別にミュートした相手や音量をゼロにした相手も除きます。近距離チャンネルをミュートするか音量をゼロにすると、自分を含む待機中の全員が非表示になります。
-- グループ通話などで距離外から聞こえる相手は発話中に表示します。複数の音声経路で同じ人が聞こえても1行にまとめます。Plasmo Peekはマイク音声を解析・録音しません。
+- **オフ** のとき、自分が一覧に表示されるのは音声を送信している間だけです。ほかのプレイヤーは声が聞こえている間だけ表示されます。
+- **オン** にすると、話していないときも自分と近くのPlasmo Voice利用者が一覧に表示されます。周囲に誰もいなくても[自分の行](docs/images/proximity-ended.png)は残ります。[待機中](docs/images/idle.png)はスライダーで選んだ不透明度で表示されます。[発話中](docs/images/left.png)は一覧の先頭に移り、不透明度が100%になります。話し終わると元の位置に戻ります。
+- 待機中の相手を表示する範囲は、**自分が設定した近距離チャットの距離**で決まります。相手の送信距離が短いと、一覧に表示されていても声が届かないことがあります。
+- マイクをミュートしている人、サーバーでミュートされている人、音声を無効にしている人は、自分も含めて表示されません。自分が個別にミュートした相手や音量をゼロにした相手も一覧から外れます。近距離チャンネルをミュートするか音量をゼロにすると、自分を含む待機中の全員が非表示になります。
+- グループ通話などで近距離チャットの範囲外から声が聞こえる場合も、話している間はその人が一覧に表示されます。複数の経路で同じ人の声が聞こえても、一覧では1行にまとめます。Plasmo Peekはマイクの音声を解析・録音しません。
 
 ### 表示の仕様
 
-- IDは10文字まで表示します。11文字以上は先頭7文字と `...` で表示し、たとえば `BluePenguin` は `BluePen...` になります。スキンが取得できない場合は標準スキンを使います。
-- 画面の高さに収まる人数を表示し、残りは `+数字` で示します。[チャットと重なっても](docs/images/overflow-chat.png)、ボスバーやスコアボードが出ても表示位置は動きません。
-- F1でHUDを隠したときや、メニュー、デバッグ画面、プレイヤーリストを開いている間は非表示になります。
-- Plasmo Voice標準のオーバーレイも表示される場合は、Plasmo Voice側で対象チャンネルの表示をオフにできます。
+- IDは10文字まで表示します。11文字以上の場合は先頭7文字に `...` を付けます。たとえば `BluePenguin` は `BluePen...` になります。スキンを取得できない場合は標準スキンを使います。
+- 一覧には画面の高さに収まる人数だけを表示し、残りの人数を `+数字` で示します。[チャットと重なったとき](docs/images/overflow-chat.png)も、ボスバーやスコアボードが表示されたときも、一覧の位置は変わりません。
+- F1でHUDを隠したときや、メニュー、デバッグ画面、プレイヤーリストを開いている間は、一覧も非表示になります。
+- Plasmo Voice標準のオーバーレイも表示される場合は、Plasmo Voiceの設定で該当するチャンネルの表示をオフにできます。
 
 ## ビルドと検証
 
-全バージョンのソースは `main` で管理します。[対応表](gradle/targets.csv) の1行がMinecraftの1バージョンに対応します。画面描画・入力・音声APIの差分だけを [src/compat](src/compat) から生成します。生成したコードは `build/generated/sources/adapters` にあります。
+すべてのバージョンのソースコードを `main` ブランチで管理しています。[対応表](gradle/targets.csv)の1行がMinecraftの1バージョンに対応します。ビルド時には、画面描画・入力・音声のAPIの違いに合わせて、バージョンごとに必要な部分だけを [src/compat](src/compat) から生成します。生成したコードの保存先は `build/generated/sources/adapters` です。
 
-Gradleの起動にはJDK 25を使います。コンパイルには対象版に応じたJava 17、21、25を使い、必要なJDKをGradleのツールチェーンで解決します。Windowsでは `./gradlew` を `gradlew.bat` に読み替えてください。
+Gradleの起動にはJDK 25を使います。コンパイルに使うJDKは、GradleのツールチェーンがMinecraftのバージョンに応じてJava 17、21、25から選びます。Windowsでは `./gradlew` を `gradlew.bat` に読み替えてください。
 
-### 1バージョンを開発する
+### バージョンを指定して開発する
 
 ```sh
 ./gradlew build -PminecraftVersion=1.20.1
 ./gradlew runClient -PminecraftVersion=1.20.1
 ```
 
-既定の対象は26.3です。JARは `build/libs/` に出力されます。1.20〜1.21.11ではFabric Loomの `remapJar` で配布用に変換します。`build/devlibs/` は開発用です。
+バージョンを指定しない場合はMinecraft 26.3が対象です。JARの出力先は `build/libs/` です。Minecraft 1.20〜1.21.11では、Fabric Loomの `remapJar` でJARを配布用に変換します。`build/devlibs/` にあるJARは開発用です。
 
 ### 配布用JARをまとめる
 
-Python 3でプロジェクトのルートから実行します。引数を省略すると全バージョン、Minecraftの版を指定するとその版だけをビルドします。
+プロジェクトのルートからPython 3で次のスクリプトを実行します。引数を省略すると、対応するすべてのバージョンがビルドの対象です。引数にMinecraftのバージョンを指定すると、そのバージョンだけをビルドします。
 
 ```sh
 python3 tools/distribute.py
@@ -115,9 +119,11 @@ python3 tools/distribute.py 1.20.1
 python3 tools/distribute.py 1.21.1 1.21.11 26.4
 ```
 
-単体テスト、JAR内のメタデータ、Javaバージョン、Minecraftのクラス名の変換を確認した後、配布用JARと `SHA256SUMS` を `build/distributions/` の対象別フォルダーにまとめます。アップロードやリリースの公開は行いません。
+スクリプトは単体テストを実行し、JAR内のメタデータやJavaのバージョン、Minecraftのクラス名の変換結果を確認します。その後、配布用JARと `SHA256SUMS` を `build/distributions/` 内のビルド対象ごとのフォルダーにまとめます。ファイルのアップロードやリリースの公開は行いません。
 
-同じModの版をまとめて配布する場合は、GitHub Releasesで `v0.3.0` のようなタグを使い、各JARと `SHA256SUMS` を添付します。対象を1つに絞って配布する場合は、たとえば `python3 tools/distribute.py 1.20.1` で作ったファイルを `v0.3.0-mc1.20.1` のような固有のタグに添付できます。いずれもビルドに使った `main` のコミットを指定します。
+複数のMinecraftバージョン向けのJARをまとめて配布する場合は、GitHub Releasesで `v0.3.0` のようにPlasmo Peekのバージョンをタグに使います。そのリリースに各JARと `SHA256SUMS` を添付します。
+
+Minecraftのバージョンごとに個別に配布する場合は、たとえば `python3 tools/distribute.py 1.20.1` で作ったファイルを `v0.3.0-mc1.20.1` のような固有のタグを付けたリリースに添付できます。どちらの場合も、タグにはビルドに使った `main` のコミットを指定します。
 
 ### クライアントテスト
 
@@ -126,6 +132,10 @@ python3 tools/distribute.py 1.21.1 1.21.11 26.4
 ./gradlew runClientGameTest -PminecraftVersion=26.2 -PvoiceVersion=2.1.17 -PwithoutModMenu
 ```
 
-自動クライアントテストの対象は26.2、26.3、26.4です。内蔵サーバーとPlasmo Voiceを起動し、自分を送信者とする無音フレームをローカルで送ります。[近距離音声の受信中](docs/images/proximity.png)に自分が1行だけ表示され、ミュートすると消え、音声の[終了後](docs/images/proximity-ended.png)にミュートを解除すると待機表示へ戻ることを確認します。
+クライアントの自動テストの対象はMinecraft 26.2、26.3、26.4です。内蔵サーバーとPlasmo Voiceを起動し、自分を送信者として無音の音声フレームをローカルで送ります。
 
-近距離の判定、接続・切断、各種ミュート、発話による並べ替えには、テスト用のプレイヤー、接続情報、発話状態を使います。実際の複数クライアント間の通話は検証していません。画像は実行ごとに `build/run/clientGameTest/screenshots/` に出力されます。このページの画像はMinecraft 26.3とPlasmo Voice 2.2.1で撮影しました。
+[近距離チャットの音声を受信している間](docs/images/proximity.png)は自分が1行だけ表示され、マイクをミュートするとその行が消えることを確認します。音声の送信が終わった後にミュートを解除すると、[待機中の表示](docs/images/proximity-ended.png)に戻ることも確認します。
+
+近距離チャットの範囲判定、接続・切断、各種ミュート、発話時の並べ替えは、テスト用のプレイヤー、接続情報、発話状態を使って確認します。複数のクライアントを使った実際の通話は検証していません。
+
+テストを実行するたびに、スクリーンショットを `build/run/clientGameTest/screenshots/` に保存します。このページの画像はMinecraft 26.3とPlasmo Voice 2.2.1で撮影しました。
