@@ -3,6 +3,7 @@ package dev.yohemal.plasmopeek.presentation.hud;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Content;
 import dev.yohemal.plasmopeek.core.speaker.HudSettings.Side;
+import dev.yohemal.plasmopeek.core.speaker.Speaker.State;
 import dev.yohemal.plasmopeek.core.speaker.impl.SpeakerTracker;
 import dev.yohemal.plasmopeek.presentation.compat.GameUi;
 import net.minecraft.client.Minecraft;
@@ -47,7 +48,7 @@ public final class SpeakerHud {
                 var info = connection.getPlayerInfo(speaker.id());
                 String username = info != null ? GameUi.name(info) : speaker.name();
                 long elapsed = speaker.speaking() ? tracker.speakingNanos(speaker.id(), now) : 0;
-                drawRow(gui, client.font, selected, y, info, speaker.id(), username, speaker.speaking(), elapsed);
+                drawRow(gui, client.font, selected, y, info, speaker.id(), username, speaker.state(), elapsed);
                 y += layout.step();
             }
             if (layout.showMore()) {
@@ -71,10 +72,10 @@ public final class SpeakerHud {
         var layout = vertical(height, settings.alwaysShow() ? 2 : 1, settings);
         gui.pushTransform(edge(gui, settings), layout.start(), settings.scale());
         try {
-            drawRow(gui, client.font, settings, 0, info, user.getProfileId(), user.getName(), true, elapsedNanos);
+            drawRow(gui, client.font, settings, 0, info, user.getProfileId(), user.getName(), State.SPEAKING, elapsedNanos);
             if (settings.alwaysShow() && layout.visible() > 1) {
                 drawRow(gui, client.font, settings, layout.step(), null, PREVIEW_ID,
-                        "Alex".equals(user.getName()) ? "Kai" : "Alex", false, 0);
+                        "Alex".equals(user.getName()) ? "Kai" : "Alex", State.IDLE, 0);
             }
         } finally {
             gui.popTransform();
@@ -82,7 +83,8 @@ public final class SpeakerHud {
     }
 
     private static void drawRow(GameUi gui, Font font, HudSettings settings, int y, PlayerInfo info,
-                                UUID id, String username, boolean speaking, long elapsedNanos) {
+                                UUID id, String username, State state, long elapsedNanos) {
+        boolean speaking = state == State.SPEAKING;
         var motion = speaking ? SpeakerAnimation.at(settings, elapsedNanos) : SpeakerAnimation.STILL;
         int opacity = speaking ? motion.opacity() : settings.idleOpacity();
         if (opacity == 0) return;
@@ -94,14 +96,14 @@ public final class SpeakerHud {
             y = 0;
         }
         try {
-            drawContent(gui, font, settings, y, info, id, username, opacity, motion.headLift());
+            drawContent(gui, font, settings, y, info, id, username, opacity, motion.headLift(), state == State.MUTED);
         } finally {
             if (transform) gui.popTransform();
         }
     }
 
     private static void drawContent(GameUi gui, Font font, HudSettings settings, int y, PlayerInfo info,
-                                    UUID id, String username, int opacity, float lift) {
+                                    UUID id, String username, int opacity, float lift, boolean muted) {
         boolean right = settings.position() == Side.RIGHT;
         int edge = 0;
         if (settings.content() != Content.ID_ONLY) {
@@ -110,6 +112,7 @@ public final class SpeakerHud {
             try {
                 SpeakerPlate.head(gui, settings.theme(), head, y, opacity);
                 gui.face(info, id, head + 2, y + 2, HEAD - 4, SpeakerPlate.withOpacity(0xFFFFFFFF, opacity));
+                if (muted) SpeakerPlate.mutedMic(gui, head, y);
             } finally {
                 if (lift > 0) gui.popTransform();
             }

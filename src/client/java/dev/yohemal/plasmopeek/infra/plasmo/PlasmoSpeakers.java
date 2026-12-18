@@ -107,6 +107,7 @@ public final class PlasmoSpeakers {
 
     static void observeLocal(PlasmoVoiceClient voice, SpeakerTracker speakers, UUID id, String name, boolean showIdle) {
         if (localMuted(voice)) {
+            if (showIdle) speakers.mutedSelf(id, name);
             return;
         }
         if (voice.getAudioCapture().isActive()) {

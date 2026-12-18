@@ -53,6 +53,30 @@ class SpeakerTrackerTest {
     }
 
     @Test
+    void muteStopsMotionWinsOverEchoesAndPreservesIdleOrder() {
+        tracker.nearby(first, "Me");
+        tracker.nearby(second, "Other");
+        tracker.finishTick();
+        var idle = List.copyOf(tracker.visible());
+        tracker.hear(first, "Me");
+        tracker.finishTick();
+        for (boolean echoFirst : List.of(false, true)) {
+            if (echoFirst) tracker.hear(first, "Me");
+            tracker.mutedSelf(first, "Me");
+            if (!echoFirst) tracker.hear(first, "Me");
+            tracker.hear(second, "Other");
+            tracker.finishTick();
+            assertEquals(List.of(new Speaker(second, "Other", true), new Speaker(first, "Me", Speaker.State.MUTED)),
+                    tracker.visible());
+            assertEquals(0L, tracker.speakingNanos(first, System.nanoTime() + 1_420_000_000L));
+        }
+        tracker.nearby(second, "Other");
+        tracker.nearby(first, "Me");
+        tracker.finishTick();
+        assertEquals(idle, tracker.visible());
+    }
+
+    @Test
     void silenceRemovesHeadsAtTheNextUpdate() {
         tracker.hear(first, "One");
         tracker.hear(second, "Two");

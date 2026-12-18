@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SpeakerLayoutTest {
     @Test
-    void headBouncesOnceAndStaysInsideTheRowGapAndScreen() {
+    void headBounceStaysInsideTheRowGapAndScreen() {
         assertEquals(0f, SpeakerAnimation.at(HudSettings.DEFAULT, 0).headLift());
         assertEquals(2.25f, SpeakerAnimation.at(HudSettings.DEFAULT, 60_000_000L).headLift());
         float peak = SpeakerAnimation.at(HudSettings.DEFAULT, 120_000_000L).headLift();
@@ -36,7 +36,27 @@ class SpeakerLayoutTest {
     }
 
     @Test
-    void rowAnimationsStartAtTheSelectedEdgeAndSettleOnceForEveryContentMode() {
+    void onlyHeadBounceRepeatsEvery1300MillisecondsDuringContinuousSpeech() {
+        for (boolean always : new boolean[]{false, true}) {
+            for (var content : Content.values()) {
+                for (var animation : Animation.values()) {
+                    var settings = new HudSettings(Side.LEFT, Alignment.TOP, content, always, 30, 100, Theme.DARK, animation);
+                    boolean repeats = animation == Animation.BOUNCE && content != Content.ID_ONLY;
+                    for (long cycle : new long[]{1, 2, 10000}) {
+                        long start = cycle * 1_300_000_000L;
+                        assertEquals(SpeakerAnimation.STILL, SpeakerAnimation.at(settings, start - 1));
+                        assertEquals(0f, SpeakerAnimation.at(settings, start).headLift());
+                        assertEquals(repeats ? new SpeakerAnimation(0, 1, 3, 100) : SpeakerAnimation.STILL,
+                                SpeakerAnimation.at(settings, start + 120_000_000L));
+                        assertEquals(SpeakerAnimation.STILL, SpeakerAnimation.at(settings, start + 240_000_000L));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void rowAnimationsStartAtTheSelectedEdgeAndSettleForEveryContentMode() {
         for (var side : Side.values()) {
             for (var content : Content.values()) {
                 for (var animation : Animation.values()) {

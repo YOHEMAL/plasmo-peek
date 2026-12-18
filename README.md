@@ -39,15 +39,17 @@ Drag **Display size** to resize the whole list, including heads and names. At 1â
 
 Use **Theme** to change the background and text color. **Minecraft** adds a beveled border like a menu button. **No background** leaves just the heads or names you chose.
 
-An **Animation** plays once when someone starts talking, including you. Click **Replay animation** to see it again in the preview.
+The **Animation** you choose plays when you or another player starts talking. Click **Replay animation** to restart the preview.
 
-- **Head bounce** makes [the player's head hop](docs/images/head-bounce.gif). It has no effect in **ID only** mode.
-- **Slide** brings the row in from the screen edge, **Fade** increases its opacity, and **Zoom** grows it to full size. All three work in **ID only** mode.
+- **Head bounce** makes [the player's head hop](docs/images/head-bounce.gif) when they start talking and every 1.3 seconds while they keep talking. It has no effect in **ID only** mode.
+- **Slide** brings the row in from the screen edge, **Fade** increases its opacity, and **Zoom** grows it to full size. All three play once and work in **ID only** mode.
 - Choose **None** to turn animations off. If you previously turned off **Head bounce**, the update selects **None** for you.
 
 ### Keep yourself and nearby players visible
 
 Turn on **Always show speakers** to keep yourself and nearby Plasmo Voice users visible at lower opacity between conversations. [Your icon or name](docs/images/proximity-ended.png) stays on screen even when you're alone.
+
+If you mute your microphone or the server mutes you, your entry stays visible with a [crossed-out mic](docs/images/muted-self.png) at the bottom right of your head icon. In **ID only** mode, only your name stays visible.
 
 [Active speakers](docs/images/left.png) move to the top at 100% opacity and return to their previous positions when they stop talking. Use the [idle opacity slider](docs/images/opacity-preview-en.png) to adjust how faded everyone else looks.
 
@@ -63,7 +65,7 @@ If you hear someone outside that range, such as in a group call, they appear whi
 
 ### Why is someone missing from the list?
 
-- Muting your microphone hides your own entry. Players who have muted their microphones, been muted by the server, or disabled voice chat are also hidden.
+- Other players are hidden if they mute their microphones, the server mutes them, or they disable voice chat. Disabling voice chat on your device hides the whole list.
 - If a specific player is missing, check whether you've muted them or set their volume to zero.
 - Muting proximity chat or setting its volume to zero hides everyone who isn't speaking, including you.
 - The list disappears when you hide the HUD with F1 or open a menu, the debug screen, or the player list.

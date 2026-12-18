@@ -27,6 +27,21 @@ final class SpeakerPlate {
         background(gui, theme, x, y, x + HEAD, y + HEAD, opacity, 0);
     }
 
+    static void mutedMic(GameUi gui, int headX, int headY) {
+        // Keep the mic and slash opaque regardless of idle opacity.
+        int x = headX + HEAD - 9;
+        int y = headY + HEAD - 8;
+        int white = 0xFFFFFFFF;
+        gui.fill(x + 3, y + 1, x + 6, y + 5, white);
+        gui.fill(x + 1, y + 3, x + 2, y + 6, white);
+        gui.fill(x + 7, y + 3, x + 8, y + 6, white);
+        gui.fill(x + 2, y + 6, x + 7, y + 7, white);
+        gui.fill(x + 4, y + 7, x + 5, y + 8, white);
+        for (int i = 1; i <= 7; i++) {
+            gui.fill(x + i, y + 8 - i, x + i + 1, y + 9 - i, 0xFFFF454F);
+        }
+    }
+
     static void label(GameUi gui, Font font, HudSettings settings, String text, int edge, int y, int opacity,
                       boolean counter) {
         boolean right = settings.position() == Side.RIGHT;

@@ -101,6 +101,7 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             setScale(context, 2);
             var self = context.computeOnClient(client ->
                     new Speaker(client.player.getUUID(), client.player.getScoreboardName(), false));
+            var mutedSelf = new Speaker(self.id(), self.name(), Speaker.State.MUTED);
             expect(context, mod);
             open(context);
             cycle(context, Boolean.class);
@@ -109,7 +110,8 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             closeWithDone(context, new HudSettings(Side.LEFT, Alignment.CENTER, Content.BOTH, true, 30));
             expect(context, mod, self);
             context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(true));
-            expect(context, mod);
+            expect(context, mod, mutedSelf);
+            context.takeScreenshot("muted-self");
             context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(false));
             expect(context, mod, self);
             checkVoiceStream(context, world, mod, voice, true, self);
@@ -128,11 +130,19 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             captureSettings(context, "settings-right");
             closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.BOTH, true, 30));
             context.takeScreenshot("right-top");
+            context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(true));
+            expect(context, mod, example(2, true), mutedSelf, FIRST, SECOND);
+            context.takeScreenshot("muted-right");
             checkDisplaySize(context);
+            context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(false));
+            expect(context, mod, example(2, true), self, FIRST, SECOND);
             open(context);
             cycle(context, Content.class);
             closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.TOP, Content.ICON_ONLY, true, 30));
             context.takeScreenshot("icons");
+            context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(true));
+            expect(context, mod, example(2, true), mutedSelf, FIRST, SECOND);
+            context.takeScreenshot("muted-icons");
             open(context);
             cycle(context, Content.class);
             if (PlasmoPeekClient.SETTINGS.current().effectiveAnimation() != Animation.NONE) {
@@ -141,6 +151,10 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
             checkReplay(context, false);
             cycle(context, Alignment.class);
             closeWithDone(context, new HudSettings(Side.RIGHT, Alignment.CENTER, Content.ID_ONLY, true, 30));
+            expect(context, mod, example(2, true), mutedSelf, FIRST, SECOND);
+            context.takeScreenshot("muted-ids");
+            context.runOnClient(client -> voice.getConfig().getVoice().getMicrophoneDisabled().set(false));
+            expect(context, mod, example(2, true), self, FIRST, SECOND);
             context.takeScreenshot("ids");
             open(context);
             cycle(context, Animation.class);
@@ -289,6 +303,9 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
         }
         context.waitFor(client -> mod.speakers.speakingNanos(THIRD.id(), System.nanoTime()) >= 300_000_000L, 500);
         context.takeScreenshot("left-center");
+        context.waitFor(client -> mod.speakers.speakingNanos(THIRD.id(), System.nanoTime()) >= 1_390_000_000L, 500);
+        context.takeScreenshot("bounce-repeat");
+        context.waitFor(client -> mod.speakers.speakingNanos(THIRD.id(), System.nanoTime()) >= 1_600_000_000L, 500);
 
         // Keep the same speaker active while comparing the four themes.
         for (var theme : List.of(Theme.LIGHT, Theme.MINECRAFT, Theme.TRANSPARENT, Theme.DARK)) {
@@ -501,7 +518,11 @@ public final class SpeakerHudGameTest implements FabricClientGameTest {
                 context.takeScreenshot(proximity ? "proximity" : "direct");
                 // Mute while the test server is still sending our own voice back to us.
                 context.runOnClient(client -> clientVoice.getConfig().getVoice().getMicrophoneDisabled().set(true));
-                expect(context, mod);
+                if (after.length == 0) {
+                    expect(context, mod);
+                } else {
+                    expect(context, mod, new Speaker(id, after[0].name(), Speaker.State.MUTED));
+                }
             } finally {
                 sender.stop();
                 context.runOnClient(client -> clientVoice.getConfig().getVoice().getMicrophoneDisabled().set(false));

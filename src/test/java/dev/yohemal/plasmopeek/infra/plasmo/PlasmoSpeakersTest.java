@@ -115,13 +115,16 @@ class PlasmoSpeakersTest {
     }
 
     @Test
-    void microphoneAndServerMuteHideTheLocalPlayerInBothModes() {
+    void microphoneAndServerMuteKeepOneIdleRowOnlyInAlwaysShowMode() {
         for (boolean always : List.of(false, true)) {
             for (boolean active : List.of(false, true)) {
-                PlasmoSpeakers.observeLocal(voice(true, active, true, false), speakers, id, "Me", always);
-                PlasmoSpeakers.observeLocal(voice(true, active, false, true), speakers, id, "Me", always);
-                speakers.finishTick();
-                assertTrue(speakers.visible().isEmpty());
+                for (boolean serverMute : List.of(false, true)) {
+                    PlasmoSpeakers.observeLocal(voice(true, active, serverMute, !serverMute), speakers, id, "Me", always);
+                    speakers.finishTick();
+                    var mutedSelf = new Speaker(id, "Me", Speaker.State.MUTED);
+                    assertEquals(always ? List.of(mutedSelf) : List.of(), speakers.visible());
+                    assertEquals(0L, speakers.speakingNanos(id, System.nanoTime()));
+                }
             }
         }
     }
